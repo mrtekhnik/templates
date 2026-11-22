@@ -441,6 +441,63 @@ body.cols-grid.grid-vert:not(.sortmode) .rowflow{display:grid;grid-auto-flow:col
 .mrow.c4 .cell .ttl{font-size:calc(var(--card-fs,17px)*.8)}
 .mrow.c4 .cell .pre{font-size:calc(var(--card-fs,17px)*.7)}
 .mrow.c4 .cell .card.notitle .pre{font-size:calc(var(--card-fs,17px)*.8)}
+/* --- мини-окно поверх всех окон --- */
+#miniSize{display:none}
+#miniBtn svg,#miniSize svg{width:22px;height:22px;fill:currentColor}
+@media (max-width:719px){body:not(.mini) #miniBtn{display:none}}
+body.mini #miniSize{display:inline-block}
+body.mini #topBtn,body.mini #collBtn,body.mini #colsBtn,body.mini #sortBtn{display:none!important}
+body.mini{padding-bottom:12px}
+body.mini #add,body.mini #selbar{display:none!important}
+body.mini .wrap{max-width:none;padding:0 8px}
+body.mini .bar{gap:4px}
+body.mini .bar h1{font-size:17px}
+body.mini .iconbtn{width:38px;height:38px;border-radius:11px;font-size:18px}
+body.mini .iconbtn svg{width:20px;height:20px}
+body.m-compact{font-size:14px;padding-bottom:8px}
+body.m-compact .bar{padding:6px 0 2px}
+body.m-compact .bar h1{font-size:15px}
+body.m-compact .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
+body.m-compact .iconbtn svg{width:18px;height:18px}
+body.m-compact .tabsbar{padding:2px 0;gap:4px}
+body.m-compact .tabs{gap:4px}
+body.m-compact .chip{min-height:28px;padding:0 11px;font-size:13px}
+body.m-compact .search{padding:6px 0 0;gap:4px}
+body.m-compact .field{padding:6px 10px;font-size:14px;border-radius:9px}
+body.m-compact .scope{min-height:32px;padding:0 8px;font-size:12px;border-radius:9px}
+body.m-compact #list{padding-top:6px;gap:4px}
+body.m-compact .gwrap,body.m-compact .sgroup{gap:3px}
+body.m-compact .row{grid-template-columns:1fr 30px;gap:3px}
+body.m-compact .card{min-height:0!important;padding:6px 10px;border-radius:9px;gap:1px}
+body.m-compact .ttl{font-size:14px}
+body.m-compact .pre,body.m-compact .card.notitle .pre{font-size:12px!important;-webkit-line-clamp:2!important}
+body.m-compact .more{border-radius:9px;font-size:18px}
+body.m-compact .ghead,body.m-compact .sghead{min-height:30px;margin-top:2px;grid-template-columns:1fr 30px 30px}
+body.m-compact .gtoggle{min-height:30px;font-size:13px}
+body.m-compact .gbtn{width:30px;height:30px;border-radius:9px;font-size:16px}
+body.m-line{font-size:14px;padding-bottom:8px}
+body.m-line .bar{padding:6px 0 2px}
+body.m-line .bar h1{font-size:15px}
+body.m-line .iconbtn{width:30px;height:30px;border-radius:9px;font-size:15px}
+body.m-line .iconbtn svg{width:17px;height:17px}
+body.m-line .tabsbar,body.m-line #syncBtn,body.m-line #menu,body.m-line #sortbar,body.m-line #remind,body.m-line #warn{display:none!important}
+body.m-line .top{padding-bottom:0}
+body.m-line .search{padding:6px 0 0;gap:4px}
+body.m-line .field{padding:6px 10px;font-size:14px;border-radius:9px}
+body.m-line .scope{min-height:32px;padding:0 8px;font-size:12px;border-radius:9px}
+body.m-line #list{padding-top:6px;gap:3px}
+body.m-line .gwrap,body.m-line .sgroup{gap:3px;border-left-width:2px;padding-left:5px}
+body.m-line .ghead,body.m-line .sghead{min-height:22px;margin-top:0;grid-template-columns:1fr;padding-bottom:0}
+body.m-line .ghead>:not(.gtoggle),body.m-line .sghead>:not(.gtoggle){display:none}
+body.m-line .gtoggle{min-height:22px;font-size:12px}
+body.m-line .row{grid-template-columns:1fr;gap:0}
+body.m-line .row>.more{display:none}
+body.m-line .card{min-height:0!important;padding:5px 10px;border-radius:9px;gap:0}
+body.m-line .ttl{font-size:14px}
+body.m-line .pre,body.m-line .card.notitle .pre{font-size:12px!important;-webkit-line-clamp:1!important}
+#miniNote{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:60vh;padding:20px;text-align:center;color:var(--ink);font-size:16px}
+#miniNote b{font-size:22px}
+#miniNote button{background:var(--accent);color:var(--accent-ink);border:0;padding:12px 22px;border-radius:12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -455,6 +512,8 @@ body.cols-grid.grid-vert:not(.sortmode) .rowflow{display:grid;grid-auto-flow:col
         <button class="iconbtn" id="colsBtn" type="button" hidden></button>
         <button class="iconbtn" id="syncBtn" type="button" aria-label="Синхронизировать" title="Синхронизировать (⟳)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.65 8h2.1A8 8 0 0 0 12 4zm-5.65 2A8 8 0 0 0 12 20v3l4-4-4-4v3a6 6 0 0 1-5.65-8h-2.1z"/></svg><i class="sdot" aria-hidden="true"></i></button>
         <button class="iconbtn" id="sortBtn" aria-label="Режим сортировки (перетаскивание)">↕</button>
+        <button class="iconbtn" id="miniSize" type="button" aria-label="Размер мини-окна (Ctrl+↑ / Ctrl+↓)" title="Размер мини-окна (Ctrl+↑ / Ctrl+↓)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v2H7v3H5V5zm9 0h5v5h-2V7h-3V5zM5 14h2v3h3v2H5v-5zm12 0h2v5h-5v-2h3v-3z"/></svg></button>
+        <button class="iconbtn" id="miniBtn" type="button" aria-label="Мини-окно поверх всех окон (Ctrl+M)" title="Мини-окно поверх всех окон (Ctrl+M)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg></button>
         <button class="iconbtn" id="menu" aria-label="Меню: экспорт, импорт, вкладки">⋮</button>
       </div>
     </div>
@@ -499,12 +558,17 @@ body.cols-grid.grid-vert:not(.sortmode) .rowflow{display:grid;grid-auto-flow:col
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-11-13.3';
+const APP_VERSION = '2026-11-22.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
-const $ = s => document.querySelector(s);
+// DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
+let DOC = document, WIN = window;
+const docListeners = [], winListeners = [];
+function addDocListener(type, fn, opts) { docListeners.push([type, fn, opts]); document.addEventListener(type, fn, opts); if (DOC !== document) DOC.addEventListener(type, fn, opts); }
+function addWinListener(type, fn, opts) { winListeners.push([type, fn, opts]); window.addEventListener(type, fn, opts); if (WIN !== window) WIN.addEventListener(type, fn, opts); }
+const $ = s => DOC.querySelector(s);
 
 function h(tag, props, ...kids) {
-  const e = document.createElement(tag);
+  const e = DOC.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') e.className = v;
@@ -516,7 +580,7 @@ function h(tag, props, ...kids) {
   }
   for (const c of kids.flat()) {
     if (c == null || c === false) continue;
-    e.append(c.nodeType ? c : document.createTextNode(c));
+    e.append(c.nodeType ? c : DOC.createTextNode(c));
   }
   return e;
 }
@@ -648,7 +712,7 @@ state.trash = state.trash.filter(e => Date.now() - e.deletedAt < TRASH_MS);
 let saveSeq = 0;
 function save() {
   saveSeq++;
-  { const tt = document.getElementById('toast'); if (tt && tt.classList.contains('undo')) tt.className = ''; }
+  { const tt = DOC.getElementById('toast'); if (tt && tt.classList.contains('undo')) tt.className = ''; }
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     if (!storageOk) { storageOk = true; showWarn(); }
@@ -723,16 +787,16 @@ function updateRemind() {
 /* ---------- копирование ---------- */
 async function copyText(text) {
   try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
+    if (WIN.navigator.clipboard && window.isSecureContext) {
+      await WIN.navigator.clipboard.writeText(text);
       return true;
     }
   } catch (e) { /* пробуем запасной способ */ }
   try {
     const ta = h('textarea', { value: text, readonly: true, style: 'position:fixed;left:-9999px;top:0;opacity:0' });
-    document.body.append(ta);
+    DOC.body.append(ta);
     ta.select(); ta.setSelectionRange(0, ta.value.length);
-    const ok = document.execCommand('copy');
+    const ok = DOC.execCommand('copy');
     ta.remove();
     return ok;
   } catch (e) { return false; }
@@ -793,7 +857,7 @@ const stack = [];
 // Фон за окном: по умолчанию прокручивается; в настройках можно зафиксировать. Окно правки (с клавиатурой) фон фиксирует всегда.
 function updateModalLock() {
   const lock = stack.length > 0 && (uiGet().lockbg || stack.some(m => m.box.classList.contains('editor')));
-  document.body.classList.toggle('modal-lock', !!lock);
+  DOC.body.classList.toggle('modal-lock', !!lock);
 }
 function openModal(build, opts) {
   const overlay = h('div', { class: 'overlay' });
@@ -805,14 +869,14 @@ function openModal(build, opts) {
     dismiss() { api.close(); }
   };
   overlay.addEventListener('mousedown', e => { if (e.target === overlay) api.dismiss(); });
-  overlay.addEventListener('touchmove', e => { if (e.target === overlay && document.body.classList.contains('modal-lock')) e.preventDefault(); }, { passive: false });
+  overlay.addEventListener('touchmove', e => { if (e.target === overlay && DOC.body.classList.contains('modal-lock')) e.preventDefault(); }, { passive: false });
   stack.push(api);
   updateModalLock();
   $('#modals').append(overlay);
   build(box, api);
   return api;
 }
-document.addEventListener('keydown', e => {
+addDocListener('keydown', e => {
   if (e.key === 'Escape' && stack.length) stack[stack.length - 1].dismiss();
 });
 
@@ -1119,17 +1183,17 @@ function renderTabs() {
 
 // маленькое выпадающее меню: быстрый переход на любую вкладку
 function tabsJump() {
-  const old = document.querySelector('.tabmenu');
+  const old = DOC.querySelector('.tabmenu'), D = DOC, W = WIN;
   if (old) { old._close(); return; }
   const anchor = $('#tabsJump'), r = anchor.getBoundingClientRect(), cur = curTab();
   const list = state.tabs.filter(t => !t.archived || (cur && !state.special && t.id === cur.id));
   let menu;
   const close = () => {
     menu.remove();
-    document.removeEventListener('pointerdown', outside, true);
-    document.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('resize', close);
-    window.removeEventListener('scroll', close, true);
+    D.removeEventListener('pointerdown', outside, true);
+    D.removeEventListener('keydown', onKey, true);
+    W.removeEventListener('resize', close);
+    W.removeEventListener('scroll', close, true);
   };
   const outside = e => { if (!menu.contains(e.target) && e.target !== anchor) close(); };
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } };
@@ -1139,14 +1203,14 @@ function tabsJump() {
     item('★ Избранное и недавние', state.special, () => { state.special = true; }),
     list.map(t => item((t.archived ? '🗄 ' : '') + t.name, !state.special && cur && t.id === cur.id, () => { state.special = false; state.active = t.id; })));
   menu._close = close;
-  menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 220)) + 'px';
+  menu.style.left = Math.max(8, Math.min(r.left, WIN.innerWidth - 220)) + 'px';
   menu.style.top = (r.bottom + 4) + 'px';
-  menu.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 16) + 'px';
-  document.body.append(menu);
-  document.addEventListener('pointerdown', outside, true);
-  document.addEventListener('keydown', onKey, true);
-  window.addEventListener('resize', close);
-  window.addEventListener('scroll', close, true);
+  menu.style.maxHeight = Math.max(160, WIN.innerHeight - r.bottom - 16) + 'px';
+  DOC.body.append(menu);
+  D.addEventListener('pointerdown', outside, true);
+  D.addEventListener('keydown', onKey, true);
+  W.addEventListener('resize', close);
+  W.addEventListener('scroll', close, true);
   const on = menu.querySelector('.tmi.on'); if (on) on.scrollIntoView({ block: 'nearest' });
 }
 
@@ -1301,10 +1365,10 @@ function updateCollBtn(tab) {
   b.title = anyOpen ? 'Свернуть все группы' : 'Развернуть все группы';
 }
 // кнопка «наверх» в шапке: появляется, когда страница прокручена вниз
-function updateTopBtn() { $('#topBtn').hidden = (window.scrollY || document.documentElement.scrollTop || 0) < 250; }
+function updateTopBtn() { $('#topBtn').hidden = (WIN.scrollY || DOC.documentElement.scrollTop || 0) < 250; }
 function scrollToTop() {
   const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  WIN.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 }
 function toggleAllGroups() {
   const tab = curTab(); if (!tab) return;
@@ -1356,8 +1420,8 @@ function jumpToGroup(tab, g) {
   state.special = false; state.active = tab.id; scope = 'tab'; query = ''; $('#q').value = '';
   if (g) reveal(tab, g.id);
   save(); syncScope(); renderTabs(); renderList();
-  const el = g ? document.querySelector('#list .gwrap[data-gid="' + g.id + '"]') : null;
-  if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); else window.scrollTo(0, 0);
+  const el = g ? DOC.querySelector('#list .gwrap[data-gid="' + g.id + '"]') : null;
+  if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); else WIN.scrollTo(0, 0);
 }
 function archiveSection(box, tab) {
   const n = tab.items.filter(i => i.archived).length +
@@ -1393,7 +1457,7 @@ function syncScope() {
 // строго по порядку номеров (1-я — в 1-ю колонку, 2-я — во 2-ю, …), поэтому раскрытие папки не двигает остальные.
 function layoutFolderColumns() {
   const box = $('#list');
-  if (!document.body.classList.contains('cols-folders') || sortMode || state.special) return;
+  if (!DOC.body.classList.contains('cols-folders') || sortMode || state.special) return;
   const cols = Math.round(clampN(uiGet().cols, 2, 4, 2));
   const kids = [...box.children];
   const isRow = c => c.classList.contains('row') || c.classList.contains('mrow');
@@ -1416,7 +1480,7 @@ function layoutFolderColumns() {
 }
 // Сетка карточек «по столбцам»: подряд идущие карточки складываются вниз по первому столбцу, затем по второму и т.д.
 function layoutGridFlow() {
-  if (!document.body.classList.contains('grid-vert') || sortMode || state.special) return;
+  if (!DOC.body.classList.contains('grid-vert') || sortMode || state.special) return;
   const cols = Math.round(clampN(uiGet().cols, 2, 4, 2));
   const wrapRuns = box => {
     const kids = [...box.children];
@@ -1434,14 +1498,14 @@ function layoutGridFlow() {
     flush();
   };
   wrapRuns($('#list'));
-  document.querySelectorAll('#list .gwrap').forEach(wrapRuns);
+  DOC.querySelectorAll('#list .gwrap').forEach(wrapRuns);
 }
 function renderList() {
-  const sy = window.scrollY || 0;
+  const sy = WIN.scrollY || 0;
   renderListInner();
   layoutFolderColumns();
   layoutGridFlow();
-  if ((window.scrollY || 0) !== sy) window.scrollTo(0, sy);
+  if ((WIN.scrollY || 0) !== sy) WIN.scrollTo(0, sy);
   updateTopBtn();
   updateSelBar();
 }
@@ -1775,14 +1839,14 @@ function attachDrag(handle, el, getSibs, onDrop, autoscroll, onMove, onStart, on
   handle.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     e.preventDefault();
-    const pid = e.pointerId, sx = e.clientX, body = document.body;
+    const pid = e.pointerId, sx = e.clientX, body = DOC.body, dd = DOC;
     try { body.setPointerCapture(pid); } catch (err) {}
     if (onStart) {
       // onStart может изменить высоту страницы (например, свернуть группы) — удерживаем элемент под пальцем
       const t0 = el.getBoundingClientRect().top;
       onStart();
       const t1 = el.getBoundingClientRect().top;
-      if (t1 !== t0) window.scrollBy(0, t1 - t0);
+      if (t1 !== t0) WIN.scrollBy(0, t1 - t0);
     }
     const grab = e.clientY - el.getBoundingClientRect().top;
     let y = e.clientY, dx = 0, raf = 0;
@@ -1810,16 +1874,16 @@ function attachDrag(handle, el, getSibs, onDrop, autoscroll, onMove, onStart, on
     const loop = () => {
       if (autoscroll) {
         // зона прокрутки считается от нижней границы липкой шапки, скорость растёт ближе к краю
-        const hdr = document.querySelector('.top');
+        const hdr = DOC.querySelector('.top');
         const topEdge = (hdr ? hdr.getBoundingClientRect().bottom || 0 : 0) + 70;
-        const botEdge = window.innerHeight - 70;
+        const botEdge = WIN.innerHeight - 70;
         let v = 0;
         if (y < topEdge) v = -Math.min(1, (topEdge - y) / 100) * 22;
         else if (y > botEdge) v = Math.min(1, (y - botEdge) / 100) * 22;
-        if (v) window.scrollBy(0, v);
+        if (v) WIN.scrollBy(0, v);
       }
       place();
-      raf = requestAnimationFrame(loop);
+      raf = WIN.requestAnimationFrame(loop);
     };
     const move = ev => {
       if (ev.pointerId !== pid) return;
@@ -1827,10 +1891,10 @@ function attachDrag(handle, el, getSibs, onDrop, autoscroll, onMove, onStart, on
       if (onMove) onMove(dx);
     };
     const stop = () => {
-      cancelAnimationFrame(raf);
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      document.removeEventListener('pointercancel', cancel);
+      WIN.cancelAnimationFrame(raf);
+      dd.removeEventListener('pointermove', move);
+      dd.removeEventListener('pointerup', up);
+      dd.removeEventListener('pointercancel', cancel);
       try { body.releasePointerCapture(pid); } catch (err) {}
       body.style.userSelect = prevSel; body.style.webkitUserSelect = '';
       el.classList.remove('dragging'); el.style.transform = '';
@@ -1839,10 +1903,10 @@ function attachDrag(handle, el, getSibs, onDrop, autoscroll, onMove, onStart, on
     };
     const up = ev => { if (ev.pointerId !== pid) return; stop(); onDrop(getSibs(), dx, y); };
     const cancel = ev => { if (ev.pointerId !== pid) return; stop(); onDrop(null, 0); };
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
-    document.addEventListener('pointercancel', cancel);
-    raf = requestAnimationFrame(loop);
+    dd.addEventListener('pointermove', move);
+    dd.addEventListener('pointerup', up);
+    dd.addEventListener('pointercancel', cancel);
+    raf = WIN.requestAnimationFrame(loop);
   });
 }
 // ids — новый порядок шаблонов одной секции (группа + избранность); места в массиве сохраняются
@@ -1855,10 +1919,10 @@ function applyOrder(tab, ids) {
 function setSort(on) {
   if (on && selMode) exitSelect();
   sortMode = on; sortSel.clear();
-  document.body.classList.toggle('sortmode', on);
+  DOC.body.classList.toggle('sortmode', on);
   $('#sortBtn').classList.toggle('on', on);
   $('#sortbar').hidden = !on;
-  document.querySelector('.search').hidden = on;
+  DOC.querySelector('.search').hidden = on;
   if (on) { query = ''; $('#q').value = ''; scope = 'tab'; syncScope(); }
   updateSortHint();
   renderList();
@@ -1874,7 +1938,7 @@ const DRAG_X = 40; // сдвиг по горизонтали, после кот�
 // Группа (элемент .sgroup, самая вложенная) под указателем в режиме сортировки
 function groupAtY(y) {
   let best = null, bestDepth = -1;
-  document.querySelectorAll('#list .sgroup').forEach(w => {
+  DOC.querySelectorAll('#list .sgroup').forEach(w => {
     const r = w.getBoundingClientRect();
     if (y < r.top || y > r.bottom) return;
     let d = 0, q = w.parentElement;
@@ -1919,7 +1983,7 @@ function crossMove(tab, ids, gid, y, block, extra, heads) {
   const items = ids.map(id => tab.items.find(x => x.id === id)).filter(Boolean);
   if (!items.length) { renderList(); return; }
   const head = items[0];
-  const w = gid ? document.querySelector('#list .sgroup[data-id="' + gid + '"]') : null;
+  const w = gid ? DOC.querySelector('#list .sgroup[data-id="' + gid + '"]') : null;
   const cont = gid ? (w && [...w.children].find(c => c.classList.contains('sgbody'))) : $('#list');
   const kids = cont ? [...cont.children].filter(c => isSortKid(c) && c !== block && !(extra && extra.includes(c))) : [];
   let k = kids.length;
@@ -1972,7 +2036,7 @@ function sortBlock(tab, row, parent) {
       attachDrag(handle, block, siblings, (sibs, dx, y) => {
         if (!sibs) { renderList(); return; }
         if (packing) {
-          const blocks = [...document.querySelectorAll('#list .sblock.marked')];
+          const blocks = [...DOC.querySelectorAll('#list .sblock.marked')];
           const ids = blocks.flatMap(b => rowsOf(b).map(r => r.dataset.id));
           const tgp = dropTarget(y);
           const host = block.parentElement;
@@ -1992,14 +2056,14 @@ function sortBlock(tab, row, parent) {
         commitContainer(tab, parent);
         save(); renderList();
       }, true, dx => { if (!packing) block.classList.toggle('pre-join', dx >= DRAG_X); }, () => {
-        const blocks = [...document.querySelectorAll('#list .sblock.marked')];
+        const blocks = [...DOC.querySelectorAll('#list .sblock.marked')];
         packing = blocks.length > 1 && block.classList.contains('marked');
         if (packing) {
           block.dataset.pack = String(blocks.length); block.classList.add('packing');
           blocks.forEach(b => { if (b !== block) b.style.display = 'none'; });
         }
       }, null, y => {
-        document.querySelectorAll('.drop-target').forEach(n => n.classList.remove('drop-target'));
+        DOC.querySelectorAll('.drop-target').forEach(n => n.classList.remove('drop-target'));
         if (y == null) return true;
         const tg = dropTarget(y);
         if (!tg || tg.gid === origin) return true;
@@ -2565,7 +2629,7 @@ function selectedEntities() {
 function updateSelBar() {
   const bar = $('#selbar');
   bar.hidden = !selMode;
-  document.body.classList.toggle('selmode', selMode);
+  DOC.body.classList.toggle('selmode', selMode);
   if (!selMode) return;
   const e = selectedEntities(), n = e.items.length + e.groups.length;
   const parts = [];
@@ -2848,7 +2912,7 @@ function exportData() {
   const d = new Date(), p = n => String(n).padStart(2, '0');
   const name = 'shablony-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.json';
   const a = h('a', { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
+  DOC.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   { const m = readMeta(); m.lastExport = Date.now(); m.snoozeUntil = 0; writeMeta(m); }
   toast('Экспорт готов'); updateRemind();
@@ -2893,7 +2957,7 @@ function exportText(scope) {
   const d = new Date(), p2 = n => String(n).padStart(2, '0');
   const name = 'shablony-' + d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '.txt';
   const a = h('a', { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
+  DOC.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast('Текстовый файл готов');
 }
@@ -3158,6 +3222,7 @@ function menuSheet() {
           bk ? btn('Вернуть данные, как были ' + fmtDateTime(bk.ts) + ' (' + bk.reason + ')', () => { api.close(); restoreBackup(); }) : null,
           btn('Автокопии' + (meta.folderNeedPerm ? ' ⚠ нужен доступ к папке' : '') + '…', () => { api.close(); autoSheet(); }),
           btn('Подстановки в тексте ({дата}, {?поле})…', () => { api.close(); substSheet(); }),
+          btn('Мини-окно поверх всех окон (Ctrl+M)…', () => { api.close(); miniSheet(); }),
           btn('Защита входом (пароль, биометрия)…' + (lockCfg() ? ' — включена' : ''), () => { api.close(); lockSheet(); }),
           btn('Хранилище и счётчик записей…', () => { api.close(); storageSheet(); }),
           btn('Экспорт в текстовый файл (.txt) — для чтения', () => { api.close(); textExportSheet(); })
@@ -3248,7 +3313,7 @@ function saveFile(name, text, type) {
   const blob = new Blob([text], { type: type || 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = h('a', { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
+  DOC.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 // --- папка для копий (File System Access API) ---
@@ -3726,7 +3791,7 @@ const COL_ICONS = {
 };
 const colModeOf = u => (u.colmode === 'folders' || u.colmode === 'grid' ? u.colmode : 'off');
 function updateColsBtn() {
-  const b = document.getElementById('colsBtn'); if (!b) return;
+  const b = DOC.getElementById('colsBtn'); if (!b) return;
   const phone = uiProfileKey() === 'phone';
   b.hidden = phone;
   if (phone) return;
@@ -3745,10 +3810,10 @@ let layoutSig = null, relayoutQueued = false;
 function queueRelayout() {
   if (relayoutQueued) return;
   relayoutQueued = true;
-  requestAnimationFrame(() => { relayoutQueued = false; renderList(); });
+  WIN.requestAnimationFrame(() => { relayoutQueued = false; renderList(); });
 }
 function applyUi() {
-  const u = uiGet(), root = document.documentElement, set = (k, v) => root.style.setProperty(k, v);
+  const u = uiGet(), root = DOC.documentElement, set = (k, v) => root.style.setProperty(k, v);
   let mode = u.theme in THEME_NAMES ? u.theme : 'auto';
   if (mode === 'auto') mode = mq('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   const b = BASES[mode], dark = b.dark, ac = ACCENTS[u.accent] || ACCENTS.teal;
@@ -3778,17 +3843,18 @@ function applyUi() {
   set('--grp-fs', clampN(u.gfs, 12, 28, 16) + 'px');
   set('--grp-h', clampN(u.gh, 32, 80, 48) + 'px');
   // колонки только в компьютерном профиле
-  const colmode = uiProfileKey() === 'phone' ? 'off' : (u.colmode === 'folders' || u.colmode === 'grid' ? u.colmode : 'off');
+  const inMini = DOC !== document;
+  const colmode = (uiProfileKey() === 'phone' || inMini) ? 'off' : (u.colmode === 'folders' || u.colmode === 'grid' ? u.colmode : 'off');
   const cols = Math.round(clampN(u.cols, 2, 4, 2));
-  document.body.classList.toggle('cols-folders', colmode === 'folders' && u.colfix !== false);
-  document.body.classList.toggle('cols-folders-auto', colmode === 'folders' && u.colfix === false);
-  document.body.classList.toggle('cols-grid', colmode === 'grid');
-  document.body.classList.toggle('grid-vert', colmode === 'grid' && u.gridflow === 'col');
-  document.body.classList.toggle('pv-nowrap', !!u.pvnw);
+  DOC.body.classList.toggle('cols-folders', colmode === 'folders' && u.colfix !== false);
+  DOC.body.classList.toggle('cols-folders-auto', colmode === 'folders' && u.colfix === false);
+  DOC.body.classList.toggle('cols-grid', colmode === 'grid');
+  DOC.body.classList.toggle('grid-vert', colmode === 'grid' && u.gridflow === 'col');
+  DOC.body.classList.toggle('pv-nowrap', !!u.pvnw);
   set('--pvw', Math.round(clampN(u.pvw, 480, 1800, 720)) + 'px');
   set('--cols', cols);
   const minW = colmode === 'off' ? 0 : cols * 320;      // для колонок рабочая часть не уже 320 px на колонку
-  set('--wrap-w', u.full ? 'none' : Math.max(clampN(u.width, 480, 2400, 720), minW) + 'px');
+  set('--wrap-w', (u.full || inMini) ? 'none' : Math.max(clampN(u.width, 480, 2400, 720), minW) + 'px');
   updateColsBtn();
   updateModalLock();
   const sig = colmode + '|' + cols + '|' + (u.colfix !== false) + '|' + (u.gridflow === 'col') + '|' + (u.archShow !== false);
@@ -4211,8 +4277,8 @@ async function cleanConflictCopies() {
 }
 let syncing = false;
 function syncBusy(on, text) {
-  const b = document.getElementById('syncBtn'); if (b) b.classList.toggle('spin', !!on);
-  const el = document.getElementById('syncProg'); if (el) el.textContent = text || '';
+  const b = DOC.getElementById('syncBtn'); if (b) b.classList.toggle('spin', !!on);
+  const el = DOC.getElementById('syncProg'); if (el) el.textContent = text || '';
 }
 function syncInfo(title, message) {
   return confirmDialog({ title, message, buttons: [{ label: 'Понятно', value: true, kind: 'primary' }], cancelValue: true });
@@ -4282,7 +4348,7 @@ function syncSettings() {
   });
 }
 function updateSyncUi() {
-  const b = document.getElementById('syncBtn'); if (b) b.hidden = !syncCfg();
+  const b = DOC.getElementById('syncBtn'); if (b) b.hidden = !syncCfg();
   updateSyncDot();
 }
 /* ---------- жёлтая точка: есть изменения, не отправленные в GitHub ---------- */
@@ -4300,7 +4366,7 @@ function syncChanged(S) {
   return A.order.t.some(tid => !same('i:' + tid, A.order.i[tid]) || !same('g:' + tid, A.order.g[tid]));
 }
 function updateSyncDot() {
-  const b = document.getElementById('syncBtn'); if (!b) return;
+  const b = DOC.getElementById('syncBtn'); if (!b) return;
   clearTimeout(updateSyncDot.t);
   let dirty = false;
   if (syncCfg()) {
@@ -4330,10 +4396,10 @@ $('#q').addEventListener('input', e => { query = e.target.value; renderList(); k
 // В поиске: ↑ ↓ — выбор шаблона, Enter — копировать (без выбора — первый найденный), Esc — очистить поиск.
 // Где угодно на главном экране: Alt + 1…9 — копировать шаблон с этим номером (номера видны, пока курсор в поиске).
 let kbIdx = -1;
-const kbCards = () => [...document.querySelectorAll('#list .card')].filter(c => c.offsetParent !== null);
+const kbCards = () => [...DOC.querySelectorAll('#list .card')].filter(c => c.offsetParent !== null);
 function kbPaint() {
-  const q = $('#q'), cards = kbCards(), on = document.activeElement === q;
-  document.body.classList.toggle('kbnav', on);
+  const q = $('#q'), cards = kbCards(), on = DOC.activeElement === q;
+  DOC.body.classList.toggle('kbnav', on);
   cards.forEach((c, i) => {
     c.classList.toggle('kbsel', on && i === kbIdx);
     if (i < 9) c.dataset.n = String(i + 1); else delete c.dataset.n;
@@ -4360,7 +4426,7 @@ $('#q').addEventListener('keydown', e => {
     if ($('#q').value) { $('#q').value = ''; query = ''; renderList(); kbIdx = -1; kbPaint(); } else $('#q').blur();
   }
 });
-document.addEventListener('keydown', e => {
+addDocListener('keydown', e => {
   if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || stack.length || isLocked()) return;
   const m = /^Digit([1-9])$/.exec(e.code); if (!m) return;
   const tg = e.target && e.target.tagName;
@@ -4386,12 +4452,12 @@ $('#arch').addEventListener('click', () => { searchArchive = !searchArchive; syn
   apply();
 })();
 // «/» на компьютере — к полю поиска
-document.addEventListener('keydown', e => {
+addDocListener('keydown', e => {
   if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || stack.length || isLocked()) return;
   const tg = e.target && e.target.tagName;
   if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
   const q = $('#q'); if (!q || q.disabled || q.closest('[hidden]')) return;
-  e.preventDefault(); window.scrollTo(0, 0); q.focus();
+  e.preventDefault(); WIN.scrollTo(0, 0); q.focus();
 });
 $('#selDone').addEventListener('click', exitSelect);
 $('#selNone').addEventListener('click', () => { sel.clear(); renderList(); });
@@ -4402,7 +4468,7 @@ $('#selCopy').addEventListener('click', () => bulkMoveCopy(true));
 $('#selArch').addEventListener('click', bulkArchive);
 $('#selDel').addEventListener('click', bulkDelete);
 $('#topBtn').addEventListener('click', scrollToTop);
-window.addEventListener('scroll', updateTopBtn, { passive: true });
+addWinListener('scroll', updateTopBtn, { passive: true });
 $('#collBtn').addEventListener('click', toggleAllGroups);
 $('#colsBtn').addEventListener('click', cycleColMode);
 $('#sortBtn').addEventListener('click', () => setSort(!sortMode));
@@ -4428,7 +4494,7 @@ async function bioAvailable() {
   try { return !!(window.PublicKeyCredential && navigator.credentials && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; }
 }
 async function bioEnroll() {
-  const c = await navigator.credentials.create({ publicKey: {
+  const c = await WIN.navigator.credentials.create({ publicKey: {
     challenge: crypto.getRandomValues(new Uint8Array(32)),
     rp: { name: 'Мои шаблоны' },
     user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'user', displayName: 'Мои шаблоны' },
@@ -4438,22 +4504,22 @@ async function bioEnroll() {
   return b64(new Uint8Array(c.rawId));
 }
 async function bioCheck(id) {
-  await navigator.credentials.get({ publicKey: {
+  await WIN.navigator.credentials.get({ publicKey: {
     challenge: crypto.getRandomValues(new Uint8Array(32)),
     allowCredentials: [{ type: 'public-key', id: unb64(id) }],
     userVerification: 'required', timeout: 60000 } });
   return true;
 }
-const isLocked = () => document.documentElement.classList.contains('locked');
+const isLocked = () => DOC.documentElement.classList.contains('locked');
 function markLockSkip() { try { sessionStorage.setItem('lockSkip', String(Date.now())); } catch (e) {} }
 function lockNow() {
   if (!lockCfg()) return;
   [...$('#modals').children].forEach(o => o.classList.add('lockhold'));
-  document.documentElement.classList.add('locked');
+  DOC.documentElement.classList.add('locked');
   drawLock();
 }
 function unlock() {
-  document.documentElement.classList.remove('locked');
+  DOC.documentElement.classList.remove('locked');
   $('#lockscreen').replaceChildren();
   [...$('#modals').children].forEach(o => o.classList.remove('lockhold'));
   lockLastAct = Date.now();
@@ -4506,7 +4572,7 @@ function drawLock() {
     kids.push(err, btn('👆 Разблокировать', () => tryBio(err), 'primary'), btn('Не получается?', forgotLock, 'ghost'));
     root.replaceChildren(h('div', { class: 'lockbox' }, ...kids));
   }
-  if (c.cred && document.visibilityState === 'visible') tryBio(err);
+  if (c.cred && DOC.visibilityState === 'visible') tryBio(err);
 }
 async function forgotLock() {
   const v = await confirmDialog({
@@ -4520,10 +4586,11 @@ async function forgotLock() {
     ks.forEach(k => localStorage.removeItem(k));
     localStorage.setItem(KEY + ':nosync', '1');
   } catch (e) {}
+  if (pip) pip.close();
   location.reload();
 }
 document.addEventListener('visibilitychange', () => {
-  const c = lockCfg(); if (!c || isLocked()) return;
+  const c = lockCfg(); if (!c || isLocked() || pip) return;   // пока открыто мини-окно, приложение в работе
   if (document.hidden) { lockHiddenAt = Date.now(); if (c.auto === 0) lockNow(); }
   else if (lockHiddenAt && c.auto >= 0 && Date.now() - lockHiddenAt >= c.auto * 1000) lockNow();
 });
@@ -4531,7 +4598,7 @@ let lockHiddenAt = 0, lockLastAct = Date.now();
 const IDLE_OPTS = [[0, 'Не блокировать'], [1, 'Через 1 минуту'], [5, 'Через 5 минут'], [15, 'Через 15 минут']];
 const idleMin = c => c.idle == null ? 5 : c.idle;
 ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'touchstart'].forEach(ev =>
-  document.addEventListener(ev, () => { lockLastAct = Date.now(); }, { passive: true, capture: true }));
+  addDocListener(ev, () => { lockLastAct = Date.now(); }, { passive: true, capture: true }));
 setInterval(() => {
   if (isLocked()) return;
   const c = lockCfg(); if (!c) return;
@@ -4643,6 +4710,130 @@ async function lockSheet() {
   try { const t = +sessionStorage.getItem('lockSkip'); skip = !!t && Date.now() - t < 60000; sessionStorage.removeItem('lockSkip'); } catch (e) {}
   if (lockCfg() && !skip) lockNow(); }
 
+/* ---------- мини-окно поверх всех окон (Chrome на ПК, Document Picture-in-Picture) ---------- */
+let pip = null, miniScope = null;
+// Мини-окно можно открыть только из основного окна. Если приложение открыто внутри лаунчера «Мои приложения»
+// (вкладка-врезка), мини-окно запрашивается у окна лаунчера — оно на том же сайте.
+function pipHost() {
+  try { if (window.top !== window && window.top.documentPictureInPicture) return window.top; } catch (e) {}
+  return 'documentPictureInPicture' in window ? window : null;
+}
+const miniOk = () => !!pipHost();
+// Режимы: размер выставляется кнопкой точно (мышью Chrome всё равно даёт тянуть границы — кнопка возвращает точный размер)
+const MINI = { full: { w: 380, h: 640, n: 'обычное' }, compact: { w: 320, h: 460, n: 'компактное' }, line: { w: 340, h: 240, n: 'поиск' } };
+const MINI_ORDER = ['full', 'compact', 'line'];
+const miniMode = () => (MINI[uiGet().miniMode] ? uiGet().miniMode : 'full');
+function lineScope(on) {      // в режиме «поиск» вкладок нет — ищем везде, при выходе возвращаем прежнее
+  if (on) { if (miniScope === null) { miniScope = scope; if (scope !== 'all') { scope = 'all'; syncScope(); } } }
+  else if (miniScope !== null) { const o = miniScope; miniScope = null; if (scope !== o) { scope = o; syncScope(); } }
+}
+function setMiniMode(m, resize) {
+  if (!MINI[m]) m = 'full';
+  uiPut({ miniMode: m });
+  if (!pip) return;
+  for (const k of MINI_ORDER) DOC.body.classList.toggle('m-' + k, k === m);
+  lineScope(m === 'line');
+  if (resize) {
+    try { pip.resizeTo(MINI[m].w + (pip.outerWidth - pip.innerWidth), MINI[m].h + (pip.outerHeight - pip.innerHeight)); } catch (e) {}
+  }
+  renderList();
+  if (m === 'line') { const q = $('#q'); if (q) try { q.focus(); } catch (e) {} }
+}
+function stepMini(dir) {      // +1 — следующий режим (меньше), −1 — предыдущий (больше)
+  const i = MINI_ORDER.indexOf(miniMode());
+  setMiniMode(MINI_ORDER[(i + dir + MINI_ORDER.length) % MINI_ORDER.length], true);
+}
+function miniError(e) {
+  const name = (e && e.name) || 'Error', msg = (e && e.message) || '';
+  const full = 'Мини-окно не открылось. Браузер ответил: ' + name + (msg ? ' — ' + msg : '') + '. Приложение ' + APP_VERSION + ', ' + navigator.userAgent;
+  openModal((box, api) => {
+    box.append(h('h2', { text: 'Мини-окно не открылось' }),
+      h('p', { class: 'msg', style: 'white-space:pre-line', text: 'Браузер ответил:\n' + name + (msg ? '\n' + msg : '') }),
+      h('p', { class: 'msg', style: 'margin-bottom:4px', text: 'Возможные причины:' }),
+      h('ul', { class: 'pvmeta', style: 'margin:0 0 12px 18px;padding:0' },
+        h('li', { text: 'функция отключена настройками или политикой компьютера (часто на рабочих ПК)' }),
+        h('li', { text: 'старая версия Chrome (нужна 116 или новее; версия — в chrome://version)' }),
+        h('li', { text: 'другой браузер или телефон: мини-окно работает только в Chrome на компьютере' }),
+        h('li', { text: 'окно уже открыто или запрос пришёл не от нажатия кнопки — нажмите кнопку или Ctrl+M ещё раз' })),
+      h('p', { class: 'msg', text: 'Пришлите этот текст — разберёмся.' }),
+      h('div', { class: 'btns' },
+        btn('Копировать текст ошибки', async () => { toast(await copyText(full) ? '✓ Скопировано' : 'Не удалось скопировать', false); }),
+        btn('Закрыть', () => api.close(), 'primary')));
+  });
+}
+async function openMini() {
+  if (pip) { pip.close(); return; }
+  if (isLocked()) return;
+  const host = pipHost();
+  if (!host) { miniError({ name: 'NotSupportedError', message: 'documentPictureInPicture недоступен в этом браузере' }); return; }
+  const m0 = miniMode(), mm = MINI[m0];
+  let w;
+  try { w = await host.documentPictureInPicture.requestWindow({ width: mm.w, height: mm.h }); }
+  catch (e) { miniError(e); return; }
+  pip = w;
+  const d = w.document;
+  d.documentElement.lang = 'ru'; d.title = 'Мои шаблоны';
+  for (const st of document.querySelectorAll('style')) d.head.appendChild(st.cloneNode(true));
+  window.dispatchEvent(new Event('resize'));          // закрывает всплывающие меню: их слушатели привязаны к окну, где они открыты
+  d.documentElement.className = document.documentElement.className;
+  d.body.className = document.body.className + ' mini m-' + m0;
+  const moved = [...document.body.children].filter(e => e.tagName !== 'SCRIPT');
+  for (const e of moved) d.body.appendChild(e);
+  const note = document.createElement('div'); note.id = 'miniNote';
+  note.append(h('b', { text: 'Мои шаблоны' }), h('div', { text: 'Открыто в мини-окне поверх всех окон' }),
+    h('button', { type: 'button', onclick: () => pip && pip.close() }, 'Вернуть сюда'));
+  document.body.insertBefore(note, document.body.firstChild);
+  DOC = d; WIN = w;
+  docListeners.forEach(([t, f, o]) => d.addEventListener(t, f, o));
+  winListeners.forEach(([t, f, o]) => w.addEventListener(t, f, o));
+  $('#miniBtn').title = 'Вернуть в основное окно (Ctrl+M)';
+  w.addEventListener('pagehide', () => {                // окно закрыто — всё возвращается в основное окно
+    const first = document.querySelector('body > script');
+    for (const e of [...d.body.children]) document.body.insertBefore(e, first);
+    note.remove();
+    document.documentElement.className = d.documentElement.className;
+    document.body.className = d.body.className.split(' ').filter(c => c && c !== 'mini' && !/^m-/.test(c)).join(' ');
+    DOC = document; WIN = window; pip = null;
+    $('#miniBtn').title = 'Мини-окно поверх всех окон (Ctrl+M)';
+    lineScope(false);
+    applyUi(); renderList(); updateTopBtn();
+  });
+  try { w.focus(); } catch (e) {}
+  applyUi();
+  setMiniMode(m0, false);
+}
+$('#miniBtn').addEventListener('click', openMini);
+$('#miniSize').addEventListener('click', () => stepMini(1));
+if (miniOk()) $('#miniBtn').hidden = false;
+window.addEventListener('pagehide', () => { if (pip) { try { pip.close(); } catch (e) {} } });
+addDocListener('keydown', e => {
+  if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || isLocked()) return;
+  const k = (e.key || '').toLowerCase();
+  if (e.code === 'KeyM' || k === 'm' || k === 'ь') { if (miniOk()) { e.preventDefault(); openMini(); } return; }
+  if (pip && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !(e.target && e.target.tagName === 'TEXTAREA')) {
+    e.preventDefault(); stepMini(e.key === 'ArrowDown' ? 1 : -1);
+  }
+});
+function miniSheet() {
+  openModal((box, api) => {
+    const ok = miniOk();
+    box.append(h('h2', { text: 'Мини-окно поверх всех окон' }),
+      h('p', { class: 'msg', text: 'Маленькое окно с вашими заготовками, которое остаётся поверх других программ: нажали на заготовку — она скопирована, и можно вставлять в нужную программу. Работает только в Chrome на компьютере (версия 116 или новее).' }),
+      h('p', { class: 'msg', style: 'margin-bottom:4px', text: 'Как пользоваться:' }),
+      h('ul', { class: 'pvmeta', style: 'margin:0 0 10px 18px;padding:0' },
+        h('li', { text: 'Открыть и вернуть обратно: кнопка в шапке (видна на широком экране) или Ctrl+M (в русской раскладке Ctrl+Ь).' }),
+        h('li', { text: 'Размер: кнопка со стрелками в шапке мини-окна или Ctrl+↓ (меньше) и Ctrl+↑ (больше). Выбранный режим запоминается. Если вы потянули границы мышью, кнопка вернёт точный размер режима.' }),
+        h('li', { text: 'Обычное — весь интерфейс (вкладки, группы, поиск). Компактное — плотный список заготовок. Поиск — только название, строка поиска и результаты по всем вкладкам.' }),
+        h('li', { text: 'Нажатие на заготовку копирует её, как в основном окне. Закрыли мини-окно — всё вернулось в основное, ничего не потерялось.' }),
+        h('li', { text: 'Если приложение открыто внутри лаунчера «Мои приложения», мини-окно открывается через лаунчер.' }),
+        h('li', { text: 'Колонки и сетка в мини-окне отключаются, чтобы список помещался в узком окне.' })),
+      ok ? null : h('p', { class: 'msg', text: 'Сейчас мини-окно здесь недоступно: нужен Chrome 116 или новее на компьютере.' }),
+      h('div', { class: 'btns' },
+        ok ? btn('Открыть мини-окно', () => { api.close(); openMini(); }, 'primary') : null,
+        btn('Закрыть', () => api.close(), ok ? 'ghost' : 'primary')));
+  });
+}
+
 { const m0 = readMeta(); if (!m0.first) { m0.first = Date.now(); writeMeta(m0); } }
 applyUi();
 showWarn(); syncScope(); renderTabs(); renderList();
@@ -4651,7 +4842,7 @@ showWarn(); syncScope(); renderTabs(); renderList();
 let swReg = null, updWorker = null;
 function showUpdate(worker) { updWorker = worker; $('#updbar').hidden = false; }
 function applyUpdate() {
-  markLockSkip();
+  markLockSkip(); if (pip) pip.close();
   if (updWorker) { $('#updBtn').disabled = true; updWorker.postMessage({ type: 'SKIP_WAITING' }); setTimeout(() => location.reload(), 4000); }
   else location.reload();
 }
@@ -4679,7 +4870,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     });
   }).catch(() => {});
   let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloading) return; reloading = true; markLockSkip(); location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadController || reloading) return; reloading = true; markLockSkip(); if (pip) pip.close(); location.reload(); });
   // при возвращении в приложение — тихая проверка
   document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) swReg.update().catch(() => {}); });
 }
