@@ -557,7 +557,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-11-28.2';
+const APP_VERSION = '2026-11-28.3';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -3232,7 +3232,6 @@ function menuSheet() {
           bk ? btn('Вернуть данные, как были ' + fmtDateTime(bk.ts) + ' (' + bk.reason + ')', () => { api.close(); restoreBackup(); }) : null,
           btn('Автокопии' + (meta.folderNeedPerm ? ' ⚠ нужен доступ к папке' : '') + '…', () => { api.close(); autoSheet(); }),
           btn('Подстановки в тексте ({дата}, {?поле})…', () => { api.close(); substSheet(); }),
-          btn('Мини-окно поверх всех окон (Ctrl+M)…', () => { api.close(); miniSheet(); }),
           btn('Защита входом (пароль, биометрия)…' + (lockCfg() ? ' — включена' : ''), () => { api.close(); lockSheet(); }),
           btn('Хранилище и счётчик записей…', () => { api.close(); storageSheet(); }),
           btn('Экспорт в текстовый файл (.txt) — для чтения', () => { api.close(); textExportSheet(); })
@@ -4012,6 +4011,7 @@ function uiSheet() {
             ...(colmode === 'folders' ? [h('label', { class: 'chk' }, fix, h('span', { text: 'Папки закреплены в своих колонках (не перескакивают при раскрытии)' }))] : []),
             h('p', { class: 'msg', text: 'Папки колонками: каждая папка в своей колонке; порядок — по строкам (1-я, 2-я, 3-я рядом, 4-я под 1-й…) или по столбцам (сначала вниз по первой колонке, потом по второй). Сетка карточек: заголовок папки на всю ширину, а карточки внутри неё в несколько столбцов — по строкам (1-я, 2-я рядом, 3-я под 1-й…) или по столбцам (сначала вниз по первому столбцу, потом по второму). Рабочая часть при этом не уже 320 px на колонку. Режим сортировки всегда в одну колонку.' }))
         ]),
+        ...(phone ? [] : [grp('mini', 'Мини-окно поверх всех окон (Ctrl+M)', ...miniBlock(api))]),
         grp('windows', 'Окна просмотра и правки',
           ...(phone ? [] : [slider('Ширина окна', 'pvw', 480, 1800, 20, px, 'px')]),
           h('div', { class: 'uilbl', text: 'Шаг отмены ↶ в окне правки' }),
@@ -4862,8 +4862,8 @@ addDocListener('keydown', e => {
     e.preventDefault(); stepMini(e.key === 'ArrowDown' ? 1 : -1);
   }
 });
-function miniSheet() {
-  openModal((box, api) => {
+function miniBlock(api) {          // настройки мини-окна: раздел в «Оформление и размеры…»
+  {
     const ok = miniOk(), cb = {}, wi = {}, hi = {};
     const KEYS = [...MINI_ORDER, 'strip'];
     const num = (k, lo, hi2, ph) => h('input', { class: 'field', type: 'number', inputmode: 'numeric', min: lo, max: hi2, placeholder: ph, 'aria-label': k, style: 'width:92px;min-height:44px' });
@@ -4911,7 +4911,7 @@ function miniSheet() {
       if (hi[k]) hi[k].addEventListener('change', save);
     }
     fill();
-    box.append(h('h2', { text: 'Мини-окно поверх всех окон' }),
+    return [
       h('p', { class: 'msg', text: 'Маленькое окно с вашими заготовками поверх других программ: нажали на заготовку — она скопирована. Только Chrome на компьютере (116 или новее). Открыть и вернуть — кнопка в шапке или Ctrl+M (Ctrl+Ь); размер — кнопка со стрелками или Ctrl+↑ / Ctrl+↓.' }),
       h('p', { class: 'msg', style: 'margin-bottom:6px', text: 'Какие режимы показывать и какого размера окно (пусто — стандартный размер):' }),
       ...rows,
@@ -4919,9 +4919,8 @@ function miniSheet() {
       h('div', { class: 'btns' },
         ok ? btn('Открыть мини-окно', () => { api.close(); openMini(); }, 'primary') : '',
         btn('Размеры и режимы по умолчанию', () => { uiPut({ miniOn: undefined, miniSz: undefined }); fill(); if (pip) { if (stripOn) miniResize(stripW(), STRIP.h); else setMiniMode(miniMode(), true); updMiniUi(); } }),
-        btn('Подробнее в справке', () => { api.close(); openHelp('h-mini'); }),
-        btn('Закрыть', () => api.close(), ok ? 'ghost' : 'primary')));
-  });
+        btn('Подробнее в справке', () => { api.close(); openHelp('h-mini'); }))];
+  }
 }
 
 { const m0 = readMeta(); if (!m0.first) { m0.first = Date.now(); writeMeta(m0); } }
