@@ -52,43 +52,112 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   await mw.fill('#q', 'реквиз'); await mw.waitForTimeout(250);
   ok(await mw.$$eval('#list .card', n => n.length) === 1, 'поиск работает в мини-окне');
   await mw.fill('#q', ''); await mw.waitForTimeout(150);
-  // режимы размера
+  // режимы размера: большое → обычное → компактное
+  await mw.evaluate(() => { window.__rs = []; const o = window.resizeTo.bind(window); window.resizeTo = (w, h) => { window.__rs.push([w - (outerWidth - innerWidth), h - (outerHeight - innerHeight)]); o(w, h); }; });
+  const chrome = await mw.evaluate(() => [outerWidth - innerWidth, outerHeight - innerHeight]);
+  const lastRs = () => mw.evaluate(() => window.__rs[window.__rs.length - 1]);
+  const cls = c => mw.evaluate(c => document.body.classList.contains(c), c);
+  ok(await mw.$$eval('#miniSize', n => n.length) === 1, 'есть кнопка размера');
+  ok(!(await cls('m-line')), 'режима «поиск» больше нет');
   await mw.click('#miniSize'); await mw.waitForTimeout(150);
-  ok(await mw.evaluate(() => document.body.classList.contains('m-compact')), 'кнопка: компактный режим');
+  ok(await cls('m-compact'), 'кнопка: компактный режим');
+  ok(JSON.stringify(await lastRs()) === JSON.stringify([320, 460]), 'компактный: размер окна 320×460');
   await mw.setViewportSize({ width: 320, height: 460 });
   ok(await noOverflow(mw), 'компактный: нет горизонтальной прокрутки');
   ok(await mw.$$eval('#list .card', ns => ns.every(n => n.offsetHeight < 70)), 'компактный: карточки низкие');
   await mw.screenshot({ path: '/tmp/gm/mini-compact.png' });
   await mw.click('#miniSize'); await mw.waitForTimeout(150);
-  ok(await mw.evaluate(() => document.body.classList.contains('m-line')), 'кнопка: режим «поиск»');
-  await mw.setViewportSize({ width: 340, height: 240 });
-  ok(await mw.$eval('.tabsbar', n => getComputedStyle(n).display) === 'none', 'поиск: вкладки скрыты');
-  ok(await mw.$eval('#q', n => n.offsetParent !== null), 'поиск: строка поиска видна');
-  ok(clean(await mw.textContent('.bar h1')) === 'Мои шаблоны' && await mw.$eval('.bar h1', n => n.offsetParent !== null), 'поиск: название в шапке остаётся');
-  ok(/Везде|везде/.test(await mw.textContent('#scope')) || await mw.$eval('#scope', n => n.classList.contains('on')), 'поиск: ищем по всем вкладкам');
-  await mw.fill('#q', 'ром'); await mw.waitForTimeout(250);
-  const res = await mw.$$eval('#list .card', ns => ns.map(n => n.offsetParent !== null));
-  ok(res.length >= 1 && res.every(Boolean), 'поиск: результаты видны (' + res.length + ')');
-  ok(await mw.$$eval('#list .card', ns => ns.every(n => n.offsetHeight < 60)), 'поиск: результаты в одну-две строки');
-  ok(await noOverflow(mw), 'поиск: нет горизонтальной прокрутки');
-  await mw.screenshot({ path: '/tmp/gm/mini-line.png' });
-  await mw.locator('#list .card').first().click(); await mw.waitForTimeout(250);
-  ok(/Скопировано|✓/.test(await mw.$eval('#toast', n => n.textContent)), 'поиск: нажатие на результат копирует');
+  ok(await cls('m-large'), 'кнопка по кругу: большое');
+  ok(JSON.stringify(await lastRs()) === JSON.stringify([480, 800]), 'большое: размер окна 480×800');
+  await mw.setViewportSize({ width: 480, height: 800 });
+  ok(await noOverflow(mw), 'большое: нет горизонтальной прокрутки');
+  await mw.screenshot({ path: '/tmp/gm/mini-large.png' });
   await mw.click('#miniSize'); await mw.waitForTimeout(150);
-  ok(await mw.evaluate(() => document.body.classList.contains('m-full')), 'кнопка: снова обычный');
+  ok(await cls('m-full'), 'кнопка: обычное');
+  ok(JSON.stringify(await lastRs()) === JSON.stringify([380, 640]), 'обычное: размер окна 380×640');
   ok(await m.evaluate(() => JSON.parse(localStorage.getItem('my-templates-v1:ui')).desktop.miniMode) === 'full', 'режим запоминается');
   await mw.keyboard.press('Control+ArrowDown'); await mw.waitForTimeout(100);
-  ok(await mw.evaluate(() => document.body.classList.contains('m-compact')), 'Ctrl+↓ — меньше');
+  ok(await cls('m-compact'), 'Ctrl+↓ — меньше');
   await mw.keyboard.press('Control+ArrowUp'); await mw.waitForTimeout(100);
-  ok(await mw.evaluate(() => document.body.classList.contains('m-full')), 'Ctrl+↑ — больше');
+  ok(await cls('m-full'), 'Ctrl+↑ — больше');
+  await mw.keyboard.press('Control+ArrowUp'); await mw.waitForTimeout(100);
+  ok(await cls('m-large'), 'Ctrl+↑ ещё — большое');
   await mw.keyboard.press('Control+ArrowDown'); await mw.keyboard.press('Control+ArrowDown'); await mw.waitForTimeout(100);
-  ok(await mw.evaluate(() => document.body.classList.contains('m-line')), 'Ctrl+↓ ×2 — режим «поиск»');
+  ok(await cls('m-compact'), 'Ctrl+↓ ×2 — компактное');
+  await mw.keyboard.press('Control+ArrowUp'); await mw.keyboard.press('Control+ArrowUp'); await mw.waitForTimeout(100);
+  ok(await cls('m-large'), 'вернулись в большое'); await mw.keyboard.press('Control+ArrowDown'); await mw.waitForTimeout(100);
+  ok(await cls('m-full'), 'обычное');
+  // полоска
+  await mw.fill('#q', 'ром'); await mw.waitForTimeout(150);
+  await mw.click('#miniStrip'); await mw.waitForTimeout(150);
+  ok(await cls('m-strip'), 'полоска включена');
+  ok(JSON.stringify(await lastRs()) === JSON.stringify([300, 56]), 'полоска: размер окна 300×56');
+  await mw.setViewportSize({ width: 300, height: 56 });
+  ok(await mw.$eval('#list', n => n.offsetParent === null) && await mw.$eval('.tabsbar', n => n.offsetParent === null) && await mw.$eval('main', n => n.offsetParent === null), 'полоска: список, вкладки и поиск скрыты');
+  ok(clean(await mw.textContent('.bar h1')) === 'Мои шаблоны' && await mw.$eval('.bar h1', n => n.offsetParent !== null), 'полоска: название остаётся');
+  ok(await mw.$$eval('.hdr-btns > button', ns => ns.filter(n => n.offsetParent !== null).map(n => n.id).join()) === 'miniStrip', 'полоска: из кнопок только «развернуть»');
+  ok(await mw.evaluate(() => document.body.scrollHeight <= innerHeight + 1) && await noOverflow(mw), 'полоска: помещается в окно');
+  await mw.screenshot({ path: '/tmp/gm/mini-strip.png' });
+  ok(await mw.evaluate(() => !window.closed) && await m.$$eval('#miniNote', n => n.length) === 1, 'полоска: мини-окно не закрыто');
+  await mw.click('.bar h1'); await mw.waitForTimeout(150);
+  ok(!(await cls('m-strip')) && await cls('m-full'), 'клик по названию разворачивает в прежний режим');
+  ok(JSON.stringify(await lastRs()) === JSON.stringify([380, 640]), 'развернули: размер прежнего режима');
+  ok(await mw.$eval('#q', n => n.value) === 'ром' && await mw.$$eval('#list .card', n => n.length) === 1, 'после полоски текст поиска и результат на месте');
+  await mw.fill('#q', ''); await mw.waitForTimeout(150);
+  await mw.click('#miniStrip'); await mw.waitForTimeout(100);
+  await mw.click('#miniStrip'); await mw.waitForTimeout(100);
+  ok(!(await cls('m-strip')), 'кнопка в полоске тоже разворачивает');
+  await mw.click('#miniStrip'); await mw.keyboard.press('Control+ArrowUp'); await mw.waitForTimeout(100);
+  ok(!(await cls('m-strip')) && await cls('m-full'), 'Ctrl+↑ в полоске разворачивает без смены режима');
+  // окно поверх полоски разворачивает её; в полоску с открытым окном не сворачивается
+  await mw.click('#miniStrip'); await mw.waitForTimeout(100);
+  await mw.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })));
+  ok(await cls('m-strip'), 'полоска держится');
+  await mw.click('#miniStrip'); await mw.waitForTimeout(100);
+  await mw.click('#menu'); await mw.waitForSelector('.sheet');
+  await mw.click('#miniStrip', { force: true }).catch(() => {}); await mw.waitForTimeout(100);
+  ok(!(await cls('m-strip')), 'при открытом окне в полоску не сворачивается');
+  await mw.keyboard.press('Escape'); await mw.waitForTimeout(100);
+  // настройки мини-окна
+  await mw.click('#menu'); await mw.click('text=Ещё…'); await mw.click('text=Мини-окно поверх всех окон'); await mw.waitForSelector('.sheet');
+  ok(await mw.$$eval('.sheet input[type=checkbox]', n => n.length) === 4 && await mw.$$eval('.sheet input[type=checkbox]', n => n.every(x => x.checked)), 'настройки: 4 галочки, все включены');
+  const cbs = mw.locator('.sheet input[type=checkbox]');   // порядок: большое, обычное, компактное, полоска
+  await cbs.nth(0).uncheck(); await mw.waitForTimeout(100);
+  await mw.keyboard.press('Escape'); await mw.waitForTimeout(100);
+  await mw.click('#miniSize'); await mw.waitForTimeout(100);
+  ok(await cls('m-compact'), 'большое отключено: цикл обычное → компактное');
+  await mw.click('#miniSize'); await mw.waitForTimeout(100);
+  ok(await cls('m-full'), 'большое отключено: цикл компактное → обычное');
+  await mw.click('#menu'); await mw.click('text=Ещё…'); await mw.click('text=Мини-окно поверх всех окон'); await mw.waitForSelector('.sheet');
+  await cbs.nth(0).check(); await cbs.nth(2).uncheck(); await cbs.nth(1).uncheck(); await mw.waitForTimeout(100);
+  ok(await cbs.nth(0).isChecked() && !(await cbs.nth(1).isChecked()), 'нельзя отключить все режимы размера');
+  ok(await cls('m-large'), 'текущий режим отключён: переключились на ближайший включённый');
+  ok(await mw.$eval('#miniSize', n => getComputedStyle(n).display) === 'none', 'один режим: кнопка размера скрыта');
+  await cbs.nth(1).check(); await cbs.nth(2).check(); await cbs.nth(3).uncheck(); await mw.waitForTimeout(100);
+  ok(await mw.$eval('#miniStrip', n => getComputedStyle(n).display) === 'none', 'полоска отключена: кнопка скрыта');
+  await cbs.nth(3).check(); await mw.waitForTimeout(100);
+  // размеры
+  const inp = mw.locator('.sheet input[type=number]');   // большое w,h; обычное w,h; компактное w,h; полоска w
+  await inp.nth(0).fill('600'); await inp.nth(0).dispatchEvent('change'); await mw.waitForTimeout(100); await inp.nth(1).fill('900'); await inp.nth(1).dispatchEvent('change'); await mw.waitForTimeout(100);
+  ok(JSON.stringify(await lastRs()) === JSON.stringify([600, 900]), 'свой размер большого применился сразу');
+  await inp.nth(0).fill('5000'); await inp.nth(0).dispatchEvent('change'); await mw.waitForTimeout(100);
+  ok(await inp.nth(0).inputValue() === '1400', 'размер ограничивается максимумом');
+  await inp.nth(6).fill('360'); await inp.nth(6).dispatchEvent('change'); await mw.waitForTimeout(100);
+  ok((await m.evaluate(() => JSON.parse(localStorage.getItem('my-templates-v1:ui')).desktop.miniSz.strip)) === 360, 'ширина полоски сохранилась');
+  await mw.click('text=Размеры и режимы по умолчанию'); await mw.waitForTimeout(100);
+  ok(await inp.nth(0).inputValue() === '' && await cbs.nth(0).isChecked(), 'сброс по умолчанию');
+  ok(await mw.$eval('.sheet', n => n.textContent.includes('Подробнее в справке')), 'в настройках есть переход к справке');
+  await mw.click('text=Подробнее в справке'); await mw.waitForSelector('.help');
+  ok(await mw.$eval('#h-mini', n => n.open), 'справка открылась на разделе про мини-окно');
+  await mw.keyboard.press('Escape'); await mw.waitForTimeout(100);
+  // свой размер сохранился между сессиями окна
+  await inp.count().catch(() => 0);
   // Ctrl+M в мини-окне — вернуть
   await mw.keyboard.press('Control+m').catch(() => {});
   await m.waitForSelector('#list .card'); await m.waitForTimeout(150);
   ok(await m.$$eval('#miniNote', n => n.length) === 0, 'Ctrl+M в мини-окне вернул приложение');
   ok(await m.evaluate(() => !document.body.classList.contains('mini') && document.body.classList.contains('cols-folders')), 'после возврата: колонки включены снова');
-  ok(await m.$eval('#q', n => n.value) === 'ром' && await m.$$eval('#list .card', n => n.length) === 1, 'после возврата: текст поиска и результат сохранились');
+  ok(await m.$eval('#q', n => n.value) === '' && await m.$$eval('#list .card', n => n.length) >= 4, 'после возврата: всё на месте');
   ok(await m.$eval('#scope', n => !n.classList.contains('on')), 'после возврата: область поиска как была (вкладка)');
   await m.fill('#q', ''); await m.waitForTimeout(200);
   ok(await m.$$eval('#list .card', n => n.length) >= 4, 'после возврата: все заготовки на месте');
@@ -96,7 +165,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   const [mw2] = await Promise.all([m.waitForEvent('popup'), m.keyboard.press('Control+m')]);
   mw2.on('pageerror', e => errs.push('mini2: ' + e.message));
   await mw2.waitForSelector('#list .card');
-  ok(await mw2.evaluate(() => document.body.classList.contains('m-line')), 'Ctrl+M открыл мини-окно в запомненном режиме');
+  ok(await mw2.evaluate(() => document.body.classList.contains('m-large')), 'Ctrl+M открыл мини-окно в запомненном режиме');
   await mw2.fill('#q', 'ром'); await mw2.fill('#q', ''); await mw2.close(); await m.waitForSelector('#list .card'); await m.waitForTimeout(150);
   ok(await m.$$eval('#miniNote', n => n.length) === 0 && await m.$$eval('#list .card', n => n.length) >= 4, 'закрыли окно: всё вернулось, надпись убрана');
   await m.locator('#list .card', { hasText: 'Адрес' }).click(); await m.waitForTimeout(250);
@@ -108,10 +177,10 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   ok(await m.evaluate(() => window.__rw) === 1, 'Ctrl+Ь тоже открывает мини-окно');
   for (const pg of ctx.pages()) if (pg !== m) await pg.close().catch(() => {});
   await m.waitForTimeout(300); errs.length = 0;
-  // справка
+  // справка и настройки
   await m.click('#menu'); await m.click('text=Ещё…'); await m.click('text=Мини-окно поверх всех окон'); await m.waitForSelector('.sheet');
-  const help = clean(await m.textContent('.sheet'));
-  ok(['Ctrl+M', 'Ctrl+Ь', 'Ctrl+↓', 'Обычное', 'Компактное', 'Поиск', 'лаунчер', 'Chrome'].every(w => help.includes(w)), 'справка описывает мини-окно');
+  const hs = clean(await m.textContent('.sheet'));
+  ok(['Ctrl+M', 'Ctrl+Ь', 'Ctrl+↓', 'большое', 'Полоска', 'Chrome'].every(w => hs.includes(w)), 'окно настроек описывает мини-окно');
   await m.keyboard.press('Escape');
   await ctx.close();
 

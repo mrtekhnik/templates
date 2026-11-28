@@ -475,26 +475,24 @@ body.m-compact .more{border-radius:9px;font-size:18px}
 body.m-compact .ghead,body.m-compact .sghead{min-height:30px;margin-top:2px;grid-template-columns:1fr 30px 30px}
 body.m-compact .gtoggle{min-height:30px;font-size:13px}
 body.m-compact .gbtn{width:30px;height:30px;border-radius:9px;font-size:16px}
-body.m-line{font-size:14px;padding-bottom:8px}
-body.m-line .bar{padding:6px 0 2px}
-body.m-line .bar h1{font-size:15px}
-body.m-line .iconbtn{width:30px;height:30px;border-radius:9px;font-size:15px}
-body.m-line .iconbtn svg{width:17px;height:17px}
-body.m-line .tabsbar,body.m-line #syncBtn,body.m-line #menu,body.m-line #sortbar,body.m-line #remind,body.m-line #warn{display:none!important}
-body.m-line .top{padding-bottom:0}
-body.m-line .search{padding:6px 0 0;gap:4px}
-body.m-line .field{padding:6px 10px;font-size:14px;border-radius:9px}
-body.m-line .scope{min-height:32px;padding:0 8px;font-size:12px;border-radius:9px}
-body.m-line #list{padding-top:6px;gap:3px}
-body.m-line .gwrap,body.m-line .sgroup{gap:3px;border-left-width:2px;padding-left:5px}
-body.m-line .ghead,body.m-line .sghead{min-height:22px;margin-top:0;grid-template-columns:1fr;padding-bottom:0}
-body.m-line .ghead>:not(.gtoggle),body.m-line .sghead>:not(.gtoggle){display:none}
-body.m-line .gtoggle{min-height:22px;font-size:12px}
-body.m-line .row{grid-template-columns:1fr;gap:0}
-body.m-line .row>.more{display:none}
-body.m-line .card{min-height:0!important;padding:5px 10px;border-radius:9px;gap:0}
-body.m-line .ttl{font-size:14px}
-body.m-line .pre,body.m-line .card.notitle .pre{font-size:12px!important;-webkit-line-clamp:1!important}
+body.m-large .wrap{padding:0 14px}
+body.m-large #list{gap:12px}
+#miniStrip{display:none}
+body.mini #miniStrip{display:inline-block}
+body.m-strip{padding:0!important;overflow:hidden}
+body.m-strip>:not(.top):not(#modals):not(#lockscreen){display:none!important}
+body.m-strip .tabsbar{display:none!important}
+body.m-strip .hdr-btns>:not(#miniStrip){display:none!important}
+body.m-strip .top{position:static}
+body.m-strip .bar{padding:5px 0;gap:6px}
+body.m-strip .bar h1{font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
+.help details{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--surface)}
+.help summary{cursor:pointer;padding:12px 14px;font-weight:600;min-height:20px}
+.help details>*:not(summary){margin:0 14px 12px}
+.help ul{padding-left:18px}
+.help li,.help p{margin:0 0 8px;line-height:1.45;overflow-wrap:anywhere}
+.help code{background:var(--accent-soft);padding:1px 5px;border-radius:5px}
 #miniNote{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:60vh;padding:20px;text-align:center;color:var(--ink);font-size:16px}
 #miniNote b{font-size:22px}
 #miniNote button{background:var(--accent);color:var(--accent-ink);border:0;padding:12px 22px;border-radius:12px;font-weight:600}
@@ -512,6 +510,7 @@ body.m-line .pre,body.m-line .card.notitle .pre{font-size:12px!important;-webkit
         <button class="iconbtn" id="colsBtn" type="button" hidden></button>
         <button class="iconbtn" id="syncBtn" type="button" aria-label="Синхронизировать" title="Синхронизировать (⟳)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.65 8h2.1A8 8 0 0 0 12 4zm-5.65 2A8 8 0 0 0 12 20v3l4-4-4-4v3a6 6 0 0 1-5.65-8h-2.1z"/></svg><i class="sdot" aria-hidden="true"></i></button>
         <button class="iconbtn" id="sortBtn" aria-label="Режим сортировки (перетаскивание)">↕</button>
+        <button class="iconbtn" id="miniStrip" type="button" aria-label="Свернуть в полоску" title="Свернуть в полоску (не закрывая мини-окно)">▁</button>
         <button class="iconbtn" id="miniSize" type="button" aria-label="Размер мини-окна (Ctrl+↑ / Ctrl+↓)" title="Размер мини-окна (Ctrl+↑ / Ctrl+↓)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v2H7v3H5V5zm9 0h5v5h-2V7h-3V5zM5 14h2v3h3v2H5v-5zm12 0h2v5h-5v-2h3v-3z"/></svg></button>
         <button class="iconbtn" id="miniBtn" type="button" aria-label="Мини-окно поверх всех окон (Ctrl+M)" title="Мини-окно поверх всех окон (Ctrl+M)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg></button>
         <button class="iconbtn" id="menu" aria-label="Меню: экспорт, импорт, вкладки">⋮</button>
@@ -558,7 +557,7 @@ body.m-line .pre,body.m-line .card.notitle .pre{font-size:12px!important;-webkit
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-11-22.1';
+const APP_VERSION = '2026-11-28.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -870,6 +869,7 @@ function openModal(build, opts) {
   };
   overlay.addEventListener('mousedown', e => { if (e.target === overlay) api.dismiss(); });
   overlay.addEventListener('touchmove', e => { if (e.target === overlay && DOC.body.classList.contains('modal-lock')) e.preventDefault(); }, { passive: false });
+  miniUnstrip();
   stack.push(api);
   updateModalLock();
   $('#modals').append(overlay);
@@ -3197,6 +3197,16 @@ $('#file').addEventListener('change', async e => {
   save(); renderTabs(); renderList(); toast('Импорт выполнен');
 });
 
+/* ---------- справка: текст лежит в отдельном файле help.part ---------- */
+async function openHelp(id) {
+  let t; try { const r = await fetch('help.part'); if (!r.ok) throw 0; t = await r.text(); } catch (e) { t = '<p>Справка не загрузилась. Откройте приложение с интернетом один раз — справка сохранится для работы без сети.</p>'; }
+  openModal((box, api) => {
+    const d = h('div', { class: 'help' }); d.innerHTML = t;
+    box.append(h('h2', { text: 'Справка' }), d, h('div', { class: 'btns' }, btn('Закрыть', () => api.close(), 'primary')));
+    const e = id && d.querySelector('#' + id); if (e) { e.open = true; e.scrollIntoView(); }
+  });
+}
+
 function menuSheet() {
   const bk = readBackup(), meta = readMeta();
   let more = false, gh2 = false;
@@ -3227,6 +3237,7 @@ function menuSheet() {
           btn('Хранилище и счётчик записей…', () => { api.close(); storageSheet(); }),
           btn('Экспорт в текстовый файл (.txt) — для чтения', () => { api.close(); textExportSheet(); })
         ] : []),
+        btn('Справка по всем функциям', () => { api.close(); openHelp(); }),
         btn('Закрыть', () => api.close(), 'ghost'),
         h('p', { class: 'tmeta', style: 'text-align:center;margin:4px 0 0;white-space:pre-line',
           text: storageSummary() + '\nВерсия приложения: ' + APP_VERSION +
@@ -4514,6 +4525,7 @@ const isLocked = () => DOC.documentElement.classList.contains('locked');
 function markLockSkip() { try { sessionStorage.setItem('lockSkip', String(Date.now())); } catch (e) {} }
 function lockNow() {
   if (!lockCfg()) return;
+  miniUnstrip();
   [...$('#modals').children].forEach(o => o.classList.add('lockhold'));
   DOC.documentElement.classList.add('locked');
   drawLock();
@@ -4711,7 +4723,7 @@ async function lockSheet() {
   if (lockCfg() && !skip) lockNow(); }
 
 /* ---------- мини-окно поверх всех окон (Chrome на ПК, Document Picture-in-Picture) ---------- */
-let pip = null, miniScope = null;
+let pip = null;
 // Мини-окно можно открыть только из основного окна. Если приложение открыто внутри лаунчера «Мои приложения»
 // (вкладка-врезка), мини-окно запрашивается у окна лаунчера — оно на том же сайте.
 function pipHost() {
@@ -4720,28 +4732,62 @@ function pipHost() {
 }
 const miniOk = () => !!pipHost();
 // Режимы: размер выставляется кнопкой точно (мышью Chrome всё равно даёт тянуть границы — кнопка возвращает точный размер)
-const MINI = { full: { w: 380, h: 640, n: 'обычное' }, compact: { w: 320, h: 460, n: 'компактное' }, line: { w: 340, h: 240, n: 'поиск' } };
-const MINI_ORDER = ['full', 'compact', 'line'];
-const miniMode = () => (MINI[uiGet().miniMode] ? uiGet().miniMode : 'full');
-function lineScope(on) {      // в режиме «поиск» вкладок нет — ищем везде, при выходе возвращаем прежнее
-  if (on) { if (miniScope === null) { miniScope = scope; if (scope !== 'all') { scope = 'all'; syncScope(); } } }
-  else if (miniScope !== null) { const o = miniScope; miniScope = null; if (scope !== o) { scope = o; syncScope(); } }
+const MINI = { large: { w: 480, h: 800, n: 'большое' }, full: { w: 380, h: 640, n: 'обычное' }, compact: { w: 320, h: 460, n: 'компактное' } };
+const MINI_ORDER = ['large', 'full', 'compact'];
+const STRIP = { w: 300, h: 56 };
+let stripOn = false;
+const miniOnCfg = () => {
+  const o = uiGet().miniOn || {}, r = { large: o.large !== false, full: o.full !== false, compact: o.compact !== false, strip: o.strip !== false };
+  if (!r.large && !r.full && !r.compact) r.full = true;
+  return r;
+};
+const miniEnabled = () => { const o = miniOnCfg(); return MINI_ORDER.filter(k => o[k]); };
+const miniSize = k => { const z = (uiGet().miniSz || {})[k] || {}; return { w: clampN(z.w, 240, 1400, MINI[k].w), h: clampN(z.h, 200, 1400, MINI[k].h) }; };
+const stripW = () => clampN((uiGet().miniSz || {}).strip, 200, 1000, STRIP.w);
+function miniMode() {          // сохранённый режим; если он отключён в настройках — ближайший включённый
+  const en = miniEnabled(), m = MINI[uiGet().miniMode] ? uiGet().miniMode : 'full';
+  if (en.includes(m)) return m;
+  const i = MINI_ORDER.indexOf(m);
+  return en.slice().sort((x, y) => Math.abs(MINI_ORDER.indexOf(x) - i) - Math.abs(MINI_ORDER.indexOf(y) - i))[0];
+}
+function miniResize(w, hh) {
+  if (!pip) return;
+  try { pip.resizeTo(w + (pip.outerWidth - pip.innerWidth), hh + (pip.outerHeight - pip.innerHeight)); } catch (e) {}
+}
+function updMiniUi() {         // кнопки мини-окна зависят от настроек: без выбора режимов и без полоски они не нужны
+  if (!pip) return;
+  $('#miniSize').style.display = miniEnabled().length < 2 ? 'none' : '';
+  $('#miniStrip').style.display = miniOnCfg().strip ? '' : 'none';
+  $('#miniStrip').textContent = stripOn ? '▢' : '▁';
+  $('#miniStrip').title = stripOn ? 'Развернуть' : 'Свернуть в полоску (не закрывая мини-окно)';
 }
 function setMiniMode(m, resize) {
   if (!MINI[m]) m = 'full';
   uiPut({ miniMode: m });
   if (!pip) return;
+  stripOn = false;
   for (const k of MINI_ORDER) DOC.body.classList.toggle('m-' + k, k === m);
-  lineScope(m === 'line');
-  if (resize) {
-    try { pip.resizeTo(MINI[m].w + (pip.outerWidth - pip.innerWidth), MINI[m].h + (pip.outerHeight - pip.innerHeight)); } catch (e) {}
-  }
+  DOC.body.classList.remove('m-strip');
+  if (resize) { const z = miniSize(m); miniResize(z.w, z.h); }
+  updMiniUi();
   renderList();
-  if (m === 'line') { const q = $('#q'); if (q) try { q.focus(); } catch (e) {} }
 }
-function stepMini(dir) {      // +1 — следующий режим (меньше), −1 — предыдущий (больше)
-  const i = MINI_ORDER.indexOf(miniMode());
-  setMiniMode(MINI_ORDER[(i + dir + MINI_ORDER.length) % MINI_ORDER.length], true);
+function setStrip(on) {
+  if (!pip || on === stripOn) return;
+  if (on) {
+    if (!miniOnCfg().strip || stack.length || isLocked()) return;
+    stripOn = true; DOC.body.classList.add('m-strip'); miniResize(stripW(), STRIP.h);
+  } else {
+    stripOn = false; DOC.body.classList.remove('m-strip');
+    const z = miniSize(miniMode()); miniResize(z.w, z.h); renderList();
+  }
+  updMiniUi();
+}
+function miniUnstrip() { try { if (stripOn) setStrip(false); } catch (e) {} }   // окно, блокировка и т.п. разворачивают полоску
+function stepMini(dir) {      // +1 — следующий режим (меньше), −1 — предыдущий (больше); из полоски — просто развернуть
+  if (stripOn) { setStrip(false); return; }
+  const en = miniEnabled(), i = Math.max(0, en.indexOf(miniMode()));
+  setMiniMode(en[(i + dir + en.length) % en.length], true);
 }
 function miniError(e) {
   const name = (e && e.name) || 'Error', msg = (e && e.message) || '';
@@ -4766,7 +4812,7 @@ async function openMini() {
   if (isLocked()) return;
   const host = pipHost();
   if (!host) { miniError({ name: 'NotSupportedError', message: 'documentPictureInPicture недоступен в этом браузере' }); return; }
-  const m0 = miniMode(), mm = MINI[m0];
+  const m0 = miniMode(), mm = miniSize(m0);
   let w;
   try { w = await host.documentPictureInPicture.requestWindow({ width: mm.w, height: mm.h }); }
   catch (e) { miniError(e); return; }
@@ -4795,7 +4841,7 @@ async function openMini() {
     document.body.className = d.body.className.split(' ').filter(c => c && c !== 'mini' && !/^m-/.test(c)).join(' ');
     DOC = document; WIN = window; pip = null;
     $('#miniBtn').title = 'Мини-окно поверх всех окон (Ctrl+M)';
-    lineScope(false);
+    stripOn = false;
     applyUi(); renderList(); updateTopBtn();
   });
   try { w.focus(); } catch (e) {}
@@ -4804,6 +4850,8 @@ async function openMini() {
 }
 $('#miniBtn').addEventListener('click', openMini);
 $('#miniSize').addEventListener('click', () => stepMini(1));
+$('#miniStrip').addEventListener('click', () => setStrip(!stripOn));
+$('.bar h1').addEventListener('click', () => { if (stripOn) setStrip(false); });
 if (miniOk()) $('#miniBtn').hidden = false;
 window.addEventListener('pagehide', () => { if (pip) { try { pip.close(); } catch (e) {} } });
 addDocListener('keydown', e => {
@@ -4816,20 +4864,62 @@ addDocListener('keydown', e => {
 });
 function miniSheet() {
   openModal((box, api) => {
-    const ok = miniOk();
+    const ok = miniOk(), cb = {}, wi = {}, hi = {};
+    const KEYS = [...MINI_ORDER, 'strip'];
+    const num = (k, lo, hi2, ph) => h('input', { class: 'field', type: 'number', inputmode: 'numeric', min: lo, max: hi2, placeholder: ph, 'aria-label': k, style: 'width:92px;min-height:44px' });
+    const rows = KEYS.map(k => {
+      cb[k] = h('input', { type: 'checkbox' });
+      const strip = k === 'strip';
+      wi[k] = num('Ширина', strip ? 200 : 240, strip ? 1000 : 1400, strip ? STRIP.w : MINI[k].w);
+      if (!strip) hi[k] = num('Высота', 200, 1400, MINI[k].h);
+      return h('div', { style: 'margin:0 0 10px' },
+        h('label', { class: 'chk' }, cb[k], h('span', { text: strip ? 'Полоска (свернуть, не закрывая окно)' : 'Режим «' + MINI[k].n + '»' })),
+        h('div', { style: 'display:flex;align-items:center;gap:6px;margin-left:30px' },
+          h('span', { class: 'tmeta', text: 'Ширина' }), wi[k],
+          strip ? '' : h('span', { class: 'tmeta', text: '× высота' }), strip ? '' : hi[k], h('span', { class: 'tmeta', text: 'px' })));
+    });
+    const fill = () => {
+      const o = miniOnCfg(), z = uiGet().miniSz || {};
+      for (const k of KEYS) {
+        cb[k].checked = o[k];
+        if (k === 'strip') wi[k].value = z.strip ? stripW() : '';
+        else { const s0 = z[k] || {}; wi[k].value = s0.w ? miniSize(k).w : ''; hi[k].value = s0.h ? miniSize(k).h : ''; }
+      }
+    };
+    const save = () => {
+      const o = {}, z = {};
+      for (const k of KEYS) o[k] = cb[k].checked;
+      for (const k of MINI_ORDER) {
+        if (wi[k].value || hi[k].value) z[k] = { w: wi[k].value === '' ? MINI[k].w : clampN(wi[k].value, 240, 1400, MINI[k].w), h: hi[k].value === '' ? MINI[k].h : clampN(hi[k].value, 200, 1400, MINI[k].h) };
+      }
+      if (wi.strip.value) z.strip = clampN(wi.strip.value, 200, 1000, STRIP.w);
+      uiPut({ miniOn: o, miniSz: z });
+      fill();
+      if (pip) {
+        if (stripOn && !o.strip) setStrip(false);
+        else if (stripOn) miniResize(stripW(), STRIP.h);
+        else setMiniMode(miniMode(), true);
+        updMiniUi();
+      }
+    };
+    for (const k of KEYS) {
+      cb[k].addEventListener('change', () => {
+        if (!cb[k].checked && !KEYS.some(x => x !== 'strip' && cb[x].checked)) { cb[k].checked = true; toast('Хотя бы один режим размера должен остаться', true); return; }
+        save();
+      });
+      wi[k].addEventListener('change', save);
+      if (hi[k]) hi[k].addEventListener('change', save);
+    }
+    fill();
     box.append(h('h2', { text: 'Мини-окно поверх всех окон' }),
-      h('p', { class: 'msg', text: 'Маленькое окно с вашими заготовками, которое остаётся поверх других программ: нажали на заготовку — она скопирована, и можно вставлять в нужную программу. Работает только в Chrome на компьютере (версия 116 или новее).' }),
-      h('p', { class: 'msg', style: 'margin-bottom:4px', text: 'Как пользоваться:' }),
-      h('ul', { class: 'pvmeta', style: 'margin:0 0 10px 18px;padding:0' },
-        h('li', { text: 'Открыть и вернуть обратно: кнопка в шапке (видна на широком экране) или Ctrl+M (в русской раскладке Ctrl+Ь).' }),
-        h('li', { text: 'Размер: кнопка со стрелками в шапке мини-окна или Ctrl+↓ (меньше) и Ctrl+↑ (больше). Выбранный режим запоминается. Если вы потянули границы мышью, кнопка вернёт точный размер режима.' }),
-        h('li', { text: 'Обычное — весь интерфейс (вкладки, группы, поиск). Компактное — плотный список заготовок. Поиск — только название, строка поиска и результаты по всем вкладкам.' }),
-        h('li', { text: 'Нажатие на заготовку копирует её, как в основном окне. Закрыли мини-окно — всё вернулось в основное, ничего не потерялось.' }),
-        h('li', { text: 'Если приложение открыто внутри лаунчера «Мои приложения», мини-окно открывается через лаунчер.' }),
-        h('li', { text: 'Колонки и сетка в мини-окне отключаются, чтобы список помещался в узком окне.' })),
-      ok ? null : h('p', { class: 'msg', text: 'Сейчас мини-окно здесь недоступно: нужен Chrome 116 или новее на компьютере.' }),
+      h('p', { class: 'msg', text: 'Маленькое окно с вашими заготовками поверх других программ: нажали на заготовку — она скопирована. Только Chrome на компьютере (116 или новее). Открыть и вернуть — кнопка в шапке или Ctrl+M (Ctrl+Ь); размер — кнопка со стрелками или Ctrl+↑ / Ctrl+↓.' }),
+      h('p', { class: 'msg', style: 'margin-bottom:6px', text: 'Какие режимы показывать и какого размера окно (пусто — стандартный размер):' }),
+      ...rows,
+      ok ? '' : h('p', { class: 'msg', text: 'Сейчас мини-окно здесь недоступно: нужен Chrome 116 или новее на компьютере.' }),
       h('div', { class: 'btns' },
-        ok ? btn('Открыть мини-окно', () => { api.close(); openMini(); }, 'primary') : null,
+        ok ? btn('Открыть мини-окно', () => { api.close(); openMini(); }, 'primary') : '',
+        btn('Размеры и режимы по умолчанию', () => { uiPut({ miniOn: undefined, miniSz: undefined }); fill(); if (pip) { if (stripOn) miniResize(stripW(), STRIP.h); else setMiniMode(miniMode(), true); updMiniUi(); } }),
+        btn('Подробнее в справке', () => { api.close(); openHelp('h-mini'); }),
         btn('Закрыть', () => api.close(), ok ? 'ghost' : 'primary')));
   });
 }

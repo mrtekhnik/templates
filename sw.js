@@ -1,7 +1,7 @@
 // Сервис-воркер «Мои шаблоны». ВЕРСИЯ ниже должна совпадать с APP_VERSION в index.html (меняется при каждом выпуске).
-const VERSION = '2026-11-22.1';
+const VERSION = '2026-11-28.1';
 const CACHE = 'shablony-' + VERSION;
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const FILES = ['./', './index.html', './manifest.webmanifest', './help.part', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 // Новая версия скачивается в свой кэш, но НЕ включается сама: приложение показывает «Доступна новая версия — Обновить»
 self.addEventListener('install', e => {
