@@ -69,7 +69,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   await mw.screenshot({ path: '/tmp/gm/mini-compact.png' });
   await mw.click('#miniSize'); await mw.waitForTimeout(150);
   ok(await cls('m-large'), 'кнопка по кругу: большое');
-  ok(JSON.stringify(await lastRs()) === JSON.stringify([560, 900]), 'большое: размер окна 560×900');
+  ok(JSON.stringify(await lastRs()) === JSON.stringify([560, Math.min(900, (await m.evaluate(() => screen.availHeight)) - 10)]), 'большое: размер окна 560×900 (не больше экрана)');
   await mw.setViewportSize({ width: 560, height: 900 });
   ok(await noOverflow(mw), 'большое: нет горизонтальной прокрутки');
   await mw.screenshot({ path: '/tmp/gm/mini-large.png' });
@@ -140,7 +140,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   // размеры
   const inp = mw.locator('details.uigrp:has(> summary:has-text("Мини-окно поверх")) input[type=number]');   // большое w,h; обычное w,h; компактное w,h; полоска w
   await inp.nth(0).fill('600'); await inp.nth(0).dispatchEvent('change'); await mw.waitForTimeout(100); await inp.nth(1).fill('900'); await inp.nth(1).dispatchEvent('change'); await mw.waitForTimeout(100);
-  ok(JSON.stringify(await lastRs()) === JSON.stringify([600, 900]), 'свой размер большого применился сразу');
+  { const r = await lastRs(); ok(r[0] === 600 && r[1] <= 900 && r[1] > 100, 'свой размер большого применился сразу (ширина 600, высота не больше экрана)'); }
   await inp.nth(0).fill('5000'); await inp.nth(0).dispatchEvent('change'); await mw.waitForTimeout(100);
   ok(await inp.nth(0).inputValue() === '1400', 'размер ограничивается максимумом');
   await inp.nth(6).fill('360'); await inp.nth(6).dispatchEvent('change'); await mw.waitForTimeout(100);

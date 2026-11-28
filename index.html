@@ -475,7 +475,6 @@ body.m-compact .more{border-radius:9px;font-size:18px}
 body.m-compact .ghead,body.m-compact .sghead{min-height:30px;margin-top:2px;grid-template-columns:1fr 30px 30px}
 body.m-compact .gtoggle{min-height:30px;font-size:13px}
 body.m-compact .gbtn{width:30px;height:30px;border-radius:9px;font-size:16px}
-body.m-large{zoom:1.15}
 body.m-large .wrap{padding:0 14px}
 #miniStrip{display:none}
 body.mini #miniStrip{display:inline-block}
@@ -557,7 +556,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-11-28.3';
+const APP_VERSION = '2026-11-28.4';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -4750,8 +4749,13 @@ function miniMode() {          // сохранённый режим; если о
   const i = MINI_ORDER.indexOf(m);
   return en.slice().sort((x, y) => Math.abs(MINI_ORDER.indexOf(x) - i) - Math.abs(MINI_ORDER.indexOf(y) - i))[0];
 }
+function miniFit(w, hh) {      // окно не больше доступной области экрана (иначе Chrome сам срежет размер непредсказуемо)
+  const sc = window.screen || {}, cw = pip ? pip.outerWidth - pip.innerWidth : 0, chh = pip ? pip.outerHeight - pip.innerHeight : 40;
+  return { w: Math.min(w, (sc.availWidth || 99999) - cw - 10), h: Math.min(hh, (sc.availHeight || 99999) - chh - 10) };
+}
 function miniResize(w, hh) {
   if (!pip) return;
+  ({ w, h: hh } = miniFit(w, hh));
   try { pip.resizeTo(w + (pip.outerWidth - pip.innerWidth), hh + (pip.outerHeight - pip.innerHeight)); } catch (e) {}
 }
 function updMiniUi() {         // кнопки мини-окна зависят от настроек: без выбора режимов и без полоски они не нужны
@@ -4813,6 +4817,7 @@ async function openMini() {
   const host = pipHost();
   if (!host) { miniError({ name: 'NotSupportedError', message: 'documentPictureInPicture недоступен в этом браузере' }); return; }
   const m0 = miniMode(), mm = miniSize(m0);
+  { const f = miniFit(mm.w, mm.h); mm.w = f.w; mm.h = f.h; }
   let w;
   try { w = await host.documentPictureInPicture.requestWindow({ width: mm.w, height: mm.h }); }
   catch (e) { miniError(e); return; }
@@ -4915,6 +4920,7 @@ function miniBlock(api) {          // настройки мини-окна: ра
       h('p', { class: 'msg', text: 'Маленькое окно с вашими заготовками поверх других программ: нажали на заготовку — она скопирована. Только Chrome на компьютере (116 или новее). Открыть и вернуть — кнопка в шапке или Ctrl+M (Ctrl+Ь); размер — кнопка со стрелками или Ctrl+↑ / Ctrl+↓.' }),
       h('p', { class: 'msg', style: 'margin-bottom:6px', text: 'Какие режимы показывать и какого размера окно (пусто — стандартный размер):' }),
       ...rows,
+      h('p', { class: 'tmeta', text: 'Экран: доступно ' + (screen.availWidth || '?') + '×' + (screen.availHeight || '?') + ' px, масштаб Windows ' + Math.round((window.devicePixelRatio || 1) * 100) + '%. Окно не делается больше экрана. ' + (pip ? 'Сейчас окно: ' + pip.innerWidth + '×' + pip.innerHeight + ' px.' : '') }),
       ok ? '' : h('p', { class: 'msg', text: 'Сейчас мини-окно здесь недоступно: нужен Chrome 116 или новее на компьютере.' }),
       h('div', { class: 'btns' },
         ok ? btn('Открыть мини-окно', () => { api.close(); openMini(); }, 'primary') : '',
