@@ -68,8 +68,8 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   await mw.screenshot({ path: '/tmp/gm/mini-compact.png' });
   await mw.click('#miniSize'); await mw.waitForTimeout(150);
   ok(await cls('m-large'), 'кнопка по кругу: большое');
-  ok(JSON.stringify(await lastRs()) === JSON.stringify([480, 800]), 'большое: размер окна 480×800');
-  await mw.setViewportSize({ width: 480, height: 800 });
+  ok(JSON.stringify(await lastRs()) === JSON.stringify([560, 900]), 'большое: размер окна 560×900');
+  await mw.setViewportSize({ width: 560, height: 900 });
   ok(await noOverflow(mw), 'большое: нет горизонтальной прокрутки');
   await mw.screenshot({ path: '/tmp/gm/mini-large.png' });
   await mw.click('#miniSize'); await mw.waitForTimeout(150);
