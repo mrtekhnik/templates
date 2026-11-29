@@ -386,7 +386,6 @@ body.cols-grid:not(.sortmode) #list>:not(.row),body.cols-grid:not(.sortmode) .gw
 .sheet{max-height:92vh;max-height:92svh;overscroll-behavior:contain}
 .pv{max-height:50vh;max-height:50svh;overscroll-behavior:contain}
 body.modal-lock{overflow:hidden}
-html.kb body{padding-bottom:var(--kbh,0px)}
 /* широкое окно просмотра/правки на компьютере; режим «без переноса строк» */
 @media (min-width:700px){.sheet.wide{max-width:min(var(--pvw,720px),96vw)}}
 body.pv-nowrap .pv{white-space:pre;overflow-wrap:normal}
@@ -558,7 +557,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-11-29.1';
+const APP_VERSION = '2026-11-29.2';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -4456,21 +4455,20 @@ addDocListener('keydown', e => {
 $('#arch').addEventListener('click', () => { searchArchive = !searchArchive; syncScope(); renderList(); });
 // Размер окна с учётом экранной клавиатуры: модальные окна подгоняются под свободное место
 (function trackViewport() {
-  const vv = window.visualViewport; if (!vv) return;
-  let maxH = vv.height, lastW = vv.width, kbh = 0;
-  const vk = navigator.virtualKeyboard;       // если браузер сам не уменьшает окно под клавиатуру — высоту клавиатуры берём у него
+  // Из лаунчера приложение открыто во фрейме: клавиатуру «видит» только окно верхнего уровня (тот же сайт — берём его visualViewport)
+  let host = window; try { if (window.top !== window) { void window.top.document; host = window.top; } } catch (e) {}
+  const vv = host.visualViewport; if (!vv) return;
+  let maxH = vv.height, lastW = vv.width;
   const apply = () => {
     if (Math.abs(vv.width - lastW) > 1) { maxH = vv.height; lastW = vv.width; }   // поворот экрана
     maxH = Math.max(maxH, vv.height);
+    let fy = 0; if (host !== window) { try { fy = window.frameElement.getBoundingClientRect().top; } catch (e) {} }
+    const vt = Math.max(0, vv.offsetTop - fy), bottom = vv.offsetTop + vv.height - fy;     // видимая часть в координатах этого окна
     const r = document.documentElement;
-    r.style.setProperty('--vvh', Math.max(120, vv.height - kbh) + 'px');
-    r.style.setProperty('--vvt', vv.offsetTop + 'px');
-    r.style.setProperty('--kbh', kbh + 'px');
-    r.classList.toggle('kb', kbh > 0 || vv.height < maxH * 0.8);
+    r.style.setProperty('--vvh', Math.max(120, bottom - vt) + 'px');
+    r.style.setProperty('--vvt', vt + 'px');
+    r.classList.toggle('kb', vv.height < maxH * 0.8);
   };
-  if (vk) {
-    try { vk.overlaysContent = true; vk.addEventListener('geometrychange', () => { kbh = Math.round(vk.boundingRect.height) || 0; apply(); }); } catch (e) {}
-  }
   vv.addEventListener('resize', apply);
   vv.addEventListener('scroll', apply);
   apply();

@@ -1,6 +1,7 @@
-// 1) настройка «Показывать строку поиска»; 2) окно правки подгоняется под экранную клавиатуру, о высоте которой сообщает браузер (VirtualKeyboard API)
+// 1) настройка «Показывать строку поиска»; 2) окно правки во фрейме лаунчера подгоняется под экранную клавиатуру (её видит только верхнее окно)
 const { chromium } = require('playwright');
 const URL = process.argv[2] || 'http://localhost:8770/index.html';
+const HOST = process.argv[3] || 'http://localhost:8770/_host_test.html';
 (async () => {
   const b = await chromium.launch(); let f = 0, n = 0; const errs = [];
   const ok = (c, m) => { c ? n++ : f++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
@@ -29,23 +30,24 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
   ok(await p.$eval('.search', e => e.offsetParent !== null), 'включили обратно — поиск виден');
   await ctx.close();
-  // ---- клавиатура
+  // ---- клавиатура: приложение открыто во фрейме лаунчера, клавиатуру «видит» только верхнее окно
   ctx = await b.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => {
-    const vk = new EventTarget(); vk.overlaysContent = false; vk.boundingRect = { height: 0 };
-    Object.defineProperty(navigator, 'virtualKeyboard', { value: vk, configurable: true });
-    window.__setKb = h => { vk.boundingRect = { height: h }; vk.dispatchEvent(new Event('geometrychange')); };
+    if (window.top !== window) return;
+    let kb = 0; const et = new EventTarget(), vv = { get width() { return innerWidth; }, get height() { return innerHeight - kb; }, offsetTop: 0, scale: 1, addEventListener: (...a) => et.addEventListener(...a), removeEventListener: (...a) => et.removeEventListener(...a) };
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    window.__setKb = h => { kb = h; et.dispatchEvent(new Event('resize')); };
   });
   p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
-  await p.goto(URL); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => navigator.virtualKeyboard.overlaysContent === true), 'приложение берёт управление клавиатурой на себя');
-  await p.click('#add'); await p.waitForSelector('.sheet.editor'); await p.waitForTimeout(200);
-  const bottom = () => p.$eval('.sheet.editor', e => Math.round(e.getBoundingClientRect().bottom));
+  await p.goto(HOST); await p.waitForTimeout(700);
+  const fr = p.frames().find(x => x !== p.mainFrame());
+  await fr.click('#add'); await fr.waitForSelector('.sheet.editor'); await fr.waitForTimeout(200);
+  const bottom = () => fr.$eval('.sheet.editor', e => Math.round(e.getBoundingClientRect().bottom));
   const b0 = await bottom();
   await p.evaluate(() => window.__setKb(320)); await p.waitForTimeout(150);
   const b1 = await bottom();
-  ok(b1 <= 780 - 320 + 1 && b1 < b0, 'с клавиатурой 320 px окно правки заканчивается над ней (' + b0 + ' → ' + b1 + ')');
-  const btnsBottom = await p.evaluate(() => { const bs = [...document.querySelectorAll('.sheet.editor button')].map(x => x.getBoundingClientRect().bottom); return Math.max(...bs); });
+  ok(b1 <= 780 - 320 + 1 && b1 < b0, 'во фрейме с клавиатурой 320 px окно правки заканчивается над ней (' + b0 + ' → ' + b1 + ')');
+  const btnsBottom = await fr.evaluate(() => Math.max(...[...document.querySelectorAll('.sheet.editor button')].map(x => x.getBoundingClientRect().bottom)));
   ok(btnsBottom <= 780 - 320 + 1, 'кнопки окна правки видны над клавиатурой (' + Math.round(btnsBottom) + ')');
   await p.evaluate(() => window.__setKb(0)); await p.waitForTimeout(150);
   ok(Math.abs(await bottom() - b0) <= 1, 'клавиатуру убрали — окно вернулось');
