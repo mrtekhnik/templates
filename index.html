@@ -386,6 +386,7 @@ body.cols-grid:not(.sortmode) #list>:not(.row),body.cols-grid:not(.sortmode) .gw
 .sheet{max-height:92vh;max-height:92svh;overscroll-behavior:contain}
 .pv{max-height:50vh;max-height:50svh;overscroll-behavior:contain}
 body.modal-lock{overflow:hidden}
+html.kb body{padding-bottom:var(--kbh,0px)}
 /* широкое окно просмотра/правки на компьютере; режим «без переноса строк» */
 @media (min-width:700px){.sheet.wide{max-width:min(var(--pvw,720px),96vw)}}
 body.pv-nowrap .pv{white-space:pre;overflow-wrap:normal}
@@ -478,6 +479,7 @@ body.m-compact .gbtn{width:30px;height:30px;border-radius:9px;font-size:16px}
 body.m-large .wrap{padding:0 14px}
 #miniStrip{display:none}
 body.mini #miniStrip{display:inline-block}
+body.nosearch .search{display:none!important}
 body.m-strip{padding:0!important;overflow:hidden}
 body.m-strip>:not(.top):not(#modals):not(#lockscreen){display:none!important}
 body.m-strip .tabsbar{display:none!important}
@@ -556,7 +558,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-11-28.4';
+const APP_VERSION = '2026-11-29.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -3750,7 +3752,7 @@ function joinSheet() {
 
 /* ---------- оформление и размеры (отдельно для телефона и компьютера; в экспорт не входят) ---------- */
 const UI_KEY = KEY + ':ui';
-const UI_DEFAULTS = { recentN: 10, freqN: 10, newFocus: 'text', colfix: true, lockbg: false, theme: 'auto', accent: 'teal', ahue: 0, asat: 0, alight: 0, fs: 17, ch: 72, lines: 3, gap: 10, gfs: 16, gh: 48, width: 720, full: false, colmode: 'off', cols: 2, gridflow: 'row', pvw: 720, pvnw: false, archShow: true, symbols: true, symcat: 0, undoMode: 'pause' };
+const UI_DEFAULTS = { recentN: 10, freqN: 10, newFocus: 'text', colfix: true, lockbg: false, theme: 'auto', accent: 'teal', ahue: 0, asat: 0, alight: 0, fs: 17, ch: 72, lines: 3, gap: 10, gfs: 16, gh: 48, width: 720, full: false, colmode: 'off', cols: 2, gridflow: 'row', pvw: 720, pvnw: false, archShow: true, symbols: true, symcat: 0, undoMode: 'pause', search: true };
 const THEME_NAMES = { auto: 'Как в системе', light: 'Светлая', dark: 'Тёмная', black: 'Чёрная', sand: 'Песочная', contrast: 'Контрастная' };
 const BASES = {
   light:    { dark: false, bg: '#eff2f0', surface: '#ffffff', ink: '#182022', muted: '#62706f', line: '#d9dfdc', danger: '#b3261e', shadow: '0 6px 20px rgba(13,40,35,.22)' },
@@ -3841,6 +3843,7 @@ function applyUi() {
     set('--gh' + i, dark ? hsl(hh, Math.min(sat, 32), 19) : hsl(hh, Math.min(sat, 42), 90));
     set('--glt' + i, dark ? hsl(hh, Math.min(sat, 25), 30) : hsl(hh, Math.min(sat, 40), 76));
   });
+  DOC.body.classList.toggle('nosearch', u.search === false);
   root.style.colorScheme = dark ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', b.bg);
   const lines = Math.round(clampN(u.lines, 1, 8, 3));
@@ -3959,6 +3962,11 @@ function uiSheet() {
       nw.addEventListener('change', () => uiPut({ pvnw: nw.checked }));
       const sy = h('input', { type: 'checkbox' }); sy.checked = u.symbols !== false;
       sy.addEventListener('change', () => uiPut({ symbols: sy.checked }));
+      const sr = h('input', { type: 'checkbox' }); sr.checked = u.search !== false;
+      sr.addEventListener('change', () => {
+        uiPut({ search: sr.checked });
+        if (!sr.checked) { query = ''; $('#q').value = ''; scope = 'tab'; searchArchive = false; syncScope(); renderList(); }
+      });
       const ar = h('input', { type: 'checkbox' }); ar.checked = u.archShow !== false;
       ar.addEventListener('change', () => uiPut({ archShow: ar.checked }));
       box.replaceChildren(
@@ -4026,6 +4034,7 @@ function uiSheet() {
             btn(n, () => { uiPut({ newFocus: k }); draw(); }, (u.newFocus === 'title' ? 'title' : 'text') === k ? 'primary' : ''))),
           h('div', { class: 'uilbl', text: 'Архив' }),
           h('label', { class: 'chk' }, ar, h('span', { text: 'Показывать «Архив» внизу вкладки (если выключить — архив скрыт, доступен через поиск 🗄)' }))),
+          h('label', { class: 'chk' }, sr, h('span', { text: 'Показывать строку поиска (если выключить — скрыты поле поиска и кнопки «Вкладка/Везде» и «Архив»)' })),
         h('div', { class: 'btns', style: 'margin-top:14px' },
           btn('Сбросить к стандартным', () => { uiPut({}, true); draw(); }),
           btn('Готово', () => api.close(), 'primary')));
@@ -4448,15 +4457,20 @@ $('#arch').addEventListener('click', () => { searchArchive = !searchArchive; syn
 // Размер окна с учётом экранной клавиатуры: модальные окна подгоняются под свободное место
 (function trackViewport() {
   const vv = window.visualViewport; if (!vv) return;
-  let maxH = vv.height, lastW = vv.width;
+  let maxH = vv.height, lastW = vv.width, kbh = 0;
+  const vk = navigator.virtualKeyboard;       // если браузер сам не уменьшает окно под клавиатуру — высоту клавиатуры берём у него
   const apply = () => {
     if (Math.abs(vv.width - lastW) > 1) { maxH = vv.height; lastW = vv.width; }   // поворот экрана
     maxH = Math.max(maxH, vv.height);
     const r = document.documentElement;
-    r.style.setProperty('--vvh', vv.height + 'px');
+    r.style.setProperty('--vvh', Math.max(120, vv.height - kbh) + 'px');
     r.style.setProperty('--vvt', vv.offsetTop + 'px');
-    r.classList.toggle('kb', vv.height < maxH * 0.8);
+    r.style.setProperty('--kbh', kbh + 'px');
+    r.classList.toggle('kb', kbh > 0 || vv.height < maxH * 0.8);
   };
+  if (vk) {
+    try { vk.overlaysContent = true; vk.addEventListener('geometrychange', () => { kbh = Math.round(vk.boundingRect.height) || 0; apply(); }); } catch (e) {}
+  }
   vv.addEventListener('resize', apply);
   vv.addEventListener('scroll', apply);
   apply();
@@ -4466,7 +4480,7 @@ addDocListener('keydown', e => {
   if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || stack.length || isLocked()) return;
   const tg = e.target && e.target.tagName;
   if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
-  const q = $('#q'); if (!q || q.disabled || q.closest('[hidden]')) return;
+  const q = $('#q'); if (!q || q.disabled || q.closest('[hidden]') || q.offsetParent === null) return;
   e.preventDefault(); WIN.scrollTo(0, 0); q.focus();
 });
 $('#selDone').addEventListener('click', exitSelect);
