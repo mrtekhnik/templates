@@ -563,7 +563,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-03.6';
+const APP_VERSION = '2026-12-03.7';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -4846,7 +4846,9 @@ const hidNoPlain = () => !!readMeta().hidNoPlain, hidNoVault = () => !!readMeta(
 const hidCanHide = () => !(hidNoPlain() && hidNoVault());
 const hidShown = () => HID.rp || HID.rv;
 const hidHint = () => hidMenuOff() ? 'Показать: Ctrl+Shift+H или долгое нажатие на название приложения' : 'Показать: ⋮ → Ещё… → «Показать скрытые»';
-function updateHidUi() { const b = DOC.getElementById('hidBar'); if (b) b.hidden = !hidShown(); }
+const hidNoBar = () => !!readMeta().hidNoBar, hidNoToast = () => !!readMeta().hidNoToast;
+const hidNote = m => { if (!hidNoToast()) toast(m); };
+function updateHidUi() { const b = DOC.getElementById('hidBar'); if (b) b.hidden = !hidShown() || hidNoBar(); }
 function hidTarget(kind, id) {
   if (kind === 'tab') { const t = state.tabs.find(x => x.id === id); return t ? { node: t, name: t.name } : null; }
   for (const t of state.tabs) {
@@ -4939,21 +4941,25 @@ async function hidDo(kind, id, lv) {
   try { if (lv === 1 && !wasP) { save(); hidClosePlain(); } if (lv === 2 && !wasV) { save(); await hidCloseVault(); } }
   catch (e) { toast('Не удалось спрятать под пароль', true); }
   hidAfterChange();
-  showToast('Скрыто ' + (lv === 2 ? 'под пароль' : 'без пароля') + '. ' + hidHint(), '', null, 5500);
+  if (!hidNoToast()) showToast('Скрыто ' + (lv === 2 ? 'под пароль' : 'без пароля') + '. ' + hidHint(), '', null, 5500);
 }
 function hidUnflag(kind, id) {
   const r = hidTarget(kind, id); if (!r || !r.node.hid) return;
-  delete r.node.hid; save(); renderTabs(); renderList(); toast('Скрытие убрано');
+  delete r.node.hid; save(); renderTabs(); renderList(); hidNote('Скрытие убрано');
 }
 async function hidReveal() {
   if (!hidAny()) { toast('Скрытого пока нет'); return; }
   if (hidShown() && (HID.rv || !hidBlob())) { toast('Скрытое уже показано'); return; }
+  const wasP = HID.rp;
   hidOpenPlain();
-  if (hidBlob() && !HID.rv) await hidUnlockFlow(true);
+  if (hidBlob() && !HID.rv) {
+    const r = await hidUnlockFlow(true);
+    if (r === false && !wasP) { hidClosePlain(); hidFixActive(); save(); }   // «Отмена» — ничего не показывать
+  }
   lockLastAct = Date.now();
   renderTabs(); renderList(); updateHidUi();
   if (!hidShown()) return;
-  toast('Скрытое показано');
+  hidNote('Скрытое показано');
 }
 async function hidConcealAll() {
   if (HID.busy || !hidShown()) return;
@@ -5002,6 +5008,11 @@ function hidSettingsBlock(api) {
     ...[['hidNoPlain', 'Не предлагать «Скрыть без пароля»'], ['hidNoVault', 'Не предлагать «Скрыть под пароль»']].map(([k, t]) => {
       const c = h('input', { type: 'checkbox' }); c.checked = !!m[k];
       c.addEventListener('change', () => { const x = readMeta(); x[k] = c.checked; writeMeta(x); });
+      return h('label', { class: 'chk' }, c, h('span', { text: t }));
+    }),
+    ...[['hidNoBar', 'Не показывать плашку «Показано скрытое»'], ['hidNoToast', 'Не показывать уведомления о скрытом']].map(([k, t]) => {
+      const c = h('input', { type: 'checkbox' }); c.checked = !!m[k];
+      c.addEventListener('change', () => { const x = readMeta(); x[k] = c.checked; writeMeta(x); updateHidUi(); });
       return h('label', { class: 'chk' }, c, h('span', { text: t }));
     }),
     h('div', { class: 'uilbl', text: 'Скрывать снова' }),

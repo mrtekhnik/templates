@@ -97,6 +97,16 @@ const { chromium } = require('playwright');
   await p.keyboard.press('Escape'); await p.click('#menu'); await p.click('text=Ещё…');
   ok((await p.locator('.sheet').last().locator('button', { hasText: 'Показать скрытые' }).count()) === 0, 'оба отключены: «Показать скрытые» в меню нет');
   await p.keyboard.press('Escape');
+  await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('my-templates-v1:meta')); m.hidNoPlain = false; m.hidNoVault = false; localStorage.setItem('my-templates-v1:meta', JSON.stringify(m)); });
+  // «Отмена» в окне пароля — ничего не остаётся показанным
+  await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Показать скрытые'); await sleep(300);
+  await p.locator('.sheet').last().locator('button', { hasText: 'Отмена' }).click(); await sleep(400);
+  ok(!(await has('Тайный')) && !(await p.locator('#hidBar').isVisible()), 'отмена пароля: скрытое без пароля не показано, плашки нет');
+  // отключение плашки
+  await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('my-templates-v1:meta') || '{}'); m.hidNoBar = true; localStorage.setItem('my-templates-v1:meta', JSON.stringify(m)); });
+  await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Показать скрытые'); await sleep(300);
+  await p.locator('.sheet').last().locator('button', { hasText: 'Только без пароля' }).click(); await sleep(400);
+  ok(await has('Тайный') && !(await p.locator('#hidBar').isVisible()), 'плашка отключена: скрытое показано без плашки');
   // сброс экрана блокировки не ломает; ничего не упало
   ok(errs.length === 0, 'нет ошибок JS: ' + JSON.stringify(errs));
   console.log(fails ? 'FAILS: ' + fails : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
