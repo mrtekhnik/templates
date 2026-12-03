@@ -487,6 +487,10 @@ body.m-strip .top{position:static}
 body.m-strip .bar{padding:5px 0;gap:6px}
 body.m-strip .bar h1{font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
+.hidbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:8px 12px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft);font-size:14px}
+.hidbar[hidden]{display:none}
+.hidbar .btn{width:auto;min-height:36px;padding:0 14px}
+.chip.hidn,.card.hidn,.ghead.hidn{outline:2px dashed var(--accent);outline-offset:-2px}
 .help details{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--surface)}
 .help summary{cursor:pointer;padding:12px 14px;font-weight:600;min-height:20px}
 .help details>*:not(summary){margin:0 14px 12px}
@@ -529,6 +533,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
       <button class="scope" id="arch" type="button" aria-pressed="false" aria-label="Искать также в архиве">Архив</button></div>
   <div class="sortbar" id="sortbar" hidden><span>Тяните за ⠿. Вверх/вниз — порядок, на другую группу — перенос (первый шаблон строки тянет всю строку), влево — отдельная строка, вправо — в строку с предыдущим.</span>
       <button class="btn" id="sortDone" type="button" style="width:auto;min-height:40px;padding:0 16px">Готово</button></div>
+  <div id="hidBar" class="hidbar" hidden><span>Показано скрытое</span><button id="hidConceal" class="btn sm" type="button">Скрыть</button></div>
   <div id="remind" class="remind" hidden></div>
   <div id="warn" hidden></div>
   <div id="updbar" role="status" hidden><span>Доступна новая версия</span><button class="ub" id="updBtn" type="button">Обновить</button><button class="ux" id="updX" type="button" aria-label="Скрыть">✕</button></div>
@@ -557,7 +562,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-11-29.2';
+const APP_VERSION = '2026-12-03.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -613,6 +618,7 @@ function normItem(i, gids) {
     cr: Number(i.cr) || 0,
     pin: Number(i.pin) || 0,
     group: gids && gids.has(i.group) ? i.group : null,
+    ...(i.hid === 1 || i.hid === 2 ? { hid: i.hid } : {}),
     ...(Number(i.sm) ? { sm: Number(i.sm) } : {})
   };
 }
@@ -625,6 +631,7 @@ function normGroup(g) {
     archByParent: !!g.archByParent,
     after: typeof g.after === 'string' ? g.after : undefined,
     parent: typeof g.parent === 'string' && g.parent ? g.parent : null,
+    ...(g.hid === 1 || g.hid === 2 ? { hid: g.hid } : {}),
     ...(Number(g.sm) ? { sm: Number(g.sm) } : {})
   };
 }
@@ -648,6 +655,7 @@ function normTab(t) {
     groups,
     archived: !!t.archived,
     archiveOpen: !!t.archiveOpen,
+    ...(t.hid === 1 || t.hid === 2 ? { hid: t.hid } : {}),
     ...(Number(t.sm) ? { sm: Number(t.sm) } : {}),
     items: (Array.isArray(t.items) ? t.items : []).filter(isObj).map(i => normItem(i, gids))
   };
@@ -708,12 +716,191 @@ function load() {
 let state = load();
 state.trash = state.trash.filter(e => Date.now() - e.deletedAt < TRASH_MS);
 
+/* ---------- скрытое: без пароля и под пароль ---------- */
+// Скрытые узлы (вкладка, группа вместе с подгруппами и шаблонами, шаблон) вынимаются из state и хранятся отдельно:
+//   без пароля — KEY:hidp (обычный JSON), под пароль — KEY:hidv (AES-GCM, ключ из пароля через PBKDF2).
+// Пока скрытое показано, узлы лежат в state с пометкой hid (1 — без пароля, 2 — под паролем), а save() при записи вынимает их обратно.
+const HP_KEY = KEY + ':hidp', HV_KEY = KEY + ':hidv';
+const HID = { p: null, rp: false, rv: false, key: null, salt: null, iter: 0, q: Promise.resolve(), fails: 0, until: 0, busy: false };
+const hidRead = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const emptyP = () => ({ tabs: [], groups: [], items: [], trash: [] });
+const cloneJ = o => JSON.parse(JSON.stringify(o));
+function hidP() {
+  if (!HID.p) { const p = hidRead(HP_KEY); HID.p = p && Array.isArray(p.tabs) ? { ...emptyP(), ...p } : emptyP(); }
+  return HID.p;
+}
+const hidBlob = () => { const b = hidRead(HV_KEY); return b && b.ct ? b : null; };
+const hidHas = p => !!(p.tabs.length || p.groups.length || p.items.length || p.trash.length);
+const hidAny = () => hidHas(hidP()) || !!hidBlob();
+function hidFlagged(st) {
+  return st.tabs.some(t => t.hid || t.groups.some(g => g.hid) || t.items.some(i => i.hid)) ||
+    st.trash.some(e => (e.tab && e.tab.hid) || (e.group && e.group.hid) || (e.item && e.item.hid));
+}
+// Вынуть из st (на месте) все узлы с пометкой hid === lv. Возвращает записи для хранения.
+function takeHidden(st, lv) {
+  const P = emptyP(), strip = o => { delete o.hid; return o; };
+  const gset = new Set(), tset = new Set(), keep = [];
+  st.tabs.forEach((t, ix) => {
+    if (t.hid === lv) { tset.add(t.id); t.groups.forEach(g => gset.add(g.id)); P.tabs.push({ ix, tab: strip(t) }); } else keep.push(t);
+  });
+  st.tabs = keep;
+  st.tabs.forEach(t => {
+    const byId = new Map(t.groups.map(g => [g.id, g]));
+    const inHid = g => { for (let x = g, n = 0; x && n < 12; x = x.parent ? byId.get(x.parent) : null, n++) if (x.hid === lv) return true; return false; };
+    const hidG = t.groups.filter(inHid);
+    if (hidG.length) {
+      const ids = new Set(hidG.map(g => g.id));
+      hidG.forEach(g => gset.add(g.id));
+      const topOf = g => { let x = g; while (x.parent && ids.has(x.parent)) x = byId.get(x.parent); return x; };
+      hidG.filter(g => !(g.parent && ids.has(g.parent))).forEach(top => {
+        const sub = hidG.filter(g => g !== top && topOf(g) === top), set = new Set([top.id, ...sub.map(g => g.id)]);
+        P.groups.push({ tabId: t.id, tabName: t.name, ix: t.groups.indexOf(top), group: strip(top), subs: sub.map(strip), items: t.items.filter(i => set.has(i.group)).map(strip) });
+      });
+      t.groups = t.groups.filter(g => !ids.has(g.id));
+      t.items = t.items.filter(i => !ids.has(i.group));
+    }
+    const hi = t.items.filter(i => i.hid === lv);
+    t.items.forEach((i, ix) => { if (i.hid === lv) P.items.push({ tabId: t.id, tabName: t.name, ix, item: strip(i) }); });
+    t.items = t.items.filter(i => !hi.includes(i));
+  });
+  const rest = [];
+  st.trash.forEach(e => {
+    const hit = (e.kind === 'tab' && e.tab && e.tab.hid === lv) || (e.kind === 'group' && e.group && e.group.hid === lv) || (e.kind === 'item' && e.item && e.item.hid === lv) ||
+      tset.has(e.tabId) || (e.groupId && gset.has(e.groupId));
+    if (hit) { if (e.tab) strip(e.tab); if (e.group) strip(e.group); if (e.item) strip(e.item); P.trash.push(e); } else rest.push(e);
+  });
+  st.trash = rest;
+  return P;
+}
+// Вернуть записи в st (на месте), верхним узлам ставится пометка hid = lv.
+function mergeHidden(st, P, lv) {
+  const byIx = (a, b) => a.ix - b.ix, at = (arr, ix, x) => arr.splice(Math.min(Math.max(ix, 0), arr.length), 0, x);
+  P.tabs.slice().sort(byIx).forEach(r => {
+    if (st.tabs.some(t => t.id === r.tab.id)) return;
+    const t = normTab(r.tab); t.hid = lv; at(st.tabs, r.ix, t);
+  });
+  const tabOf = r => {
+    let t = st.tabs.find(x => x.id === r.tabId);
+    if (!t) { t = normTab({ id: r.tabId, name: r.tabName || 'Скрытое', groups: [], items: [] }); t.hid = lv; st.tabs.push(t); }
+    return t;
+  };
+  P.groups.slice().sort(byIx).forEach(r => {
+    const t = tabOf(r); if (t.groups.some(g => g.id === r.group.id)) return;
+    const g = { ...r.group, hid: lv };
+    if (g.parent && !t.groups.some(x => x.id === g.parent)) g.parent = null;
+    at(t.groups, r.ix, g);
+    r.subs.forEach(s => { if (!t.groups.some(x => x.id === s.id)) t.groups.push({ ...s }); });
+    r.items.forEach(i => { if (!t.items.some(x => x.id === i.id)) t.items.push({ ...i }); });
+  });
+  P.items.slice().sort(byIx).forEach(r => {
+    const t = tabOf(r); if (t.items.some(x => x.id === r.item.id)) return;
+    const it = { ...r.item, hid: lv };
+    if (it.group && !t.groups.some(g => g.id === it.group)) it.group = null;
+    at(t.items, r.ix, it);
+  });
+  P.trash.forEach(e => { if (!st.trash.some(x => x.id === e.id)) st.trash.push(e); });
+}
+function hidIds(P) {
+  const a = [];
+  P.tabs.forEach(r => { a.push(r.tab.id); r.tab.groups.forEach(g => a.push(g.id)); r.tab.items.forEach(i => a.push(i.id)); });
+  P.groups.forEach(r => { a.push(r.group.id); r.subs.forEach(g => a.push(g.id)); r.items.forEach(i => a.push(i.id)); });
+  P.items.forEach(r => a.push(r.item.id));
+  P.trash.forEach(e => { if (e.item) a.push(e.item.id); if (e.group) a.push(e.group.id); if (e.tab) a.push(e.tab.id); });
+  return a;
+}
+// после «Отменить» и синхронизации: то, что спрятано, не должно вернуться на экран
+function hidReconcile() {
+  const ids = new Set();
+  if (!HID.rp) hidIds(hidP()).forEach(x => ids.add(x));
+  if (!HID.rv) { const b = hidBlob(); if (b && Array.isArray(b.ids)) b.ids.forEach(x => ids.add(x)); }
+  if (!ids.size) return;
+  state.tabs = state.tabs.filter(t => !ids.has(t.id));
+  state.tabs.forEach(t => { t.groups = t.groups.filter(g => !ids.has(g.id)); t.items = t.items.filter(i => !ids.has(i.id)); });
+  state.trash = state.trash.filter(e => !((e.item && ids.has(e.item.id)) || (e.group && ids.has(e.group.id)) || (e.tab && ids.has(e.tab.id))));
+}
+function hidFixActive() {
+  if (!state.tabs.length) state.tabs.push(normTab({ id: uid(), name: 'Работа', groups: [], items: [] }));
+  if (!state.tabs.some(t => t.id === state.active)) state.active = (state.tabs.find(t => !t.archived) || state.tabs[0]).id;
+}
+// копия данных для файлов (экспорт, автокопии, резервная копия): скрытое без пароля — с пометкой hid, показанное под паролем — не входит
+function hidShape(st) {
+  const c = cloneJ(st);
+  if (HID.rv) takeHidden(c, 2);
+  if (!HID.rp) mergeHidden(c, hidP(), 1);
+  return c;
+}
+// что писать в основное хранилище (скрытое вынимается и пишется в свои места)
+function hidStore() {
+  if (!HID.rp && !HID.rv && !hidFlagged(state)) return state;
+  const c = cloneJ(state);
+  if (HID.rv) hidVaultWrite(takeHidden(c, 2));
+  let p = takeHidden(c, 1);
+  if (HID.rp || hidHas(p)) {
+    if (!HID.rp) { const o = hidP(); Object.keys(o).forEach(k => { p[k] = o[k].concat(p[k]); }); }
+    HID.p = p; localStorage.setItem(HP_KEY, JSON.stringify(p));
+  }
+  return c;
+}
+async function hidKey(pw, salt, iter) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function hidVaultWriteNow(P) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, HID.key, new TextEncoder().encode(JSON.stringify(P)));
+  localStorage.setItem(HV_KEY, JSON.stringify({ v: 1, salt: b64enc(HID.salt), iter: HID.iter, iv: b64enc(iv), ct: b64enc(new Uint8Array(ct)), ids: hidIds(P), ts: Date.now() }));
+}
+function hidVaultWrite(P) {
+  if (!HID.key) return;
+  HID.q = HID.q.then(() => hidVaultWriteNow(P)).catch(() => { toast('Не удалось сохранить скрытое под паролем', true); });
+}
+function hidOpenPlain() { if (!HID.rp) { mergeHidden(state, hidP(), 1); HID.rp = true; } }
+function hidClosePlain() {
+  if (!HID.rp) return;
+  const p = takeHidden(state, 1); HID.p = p; HID.rp = false;
+  localStorage.setItem(HP_KEY, JSON.stringify(p));
+}
+async function hidOpenVault(pw) {
+  const b = hidBlob(); if (!b) throw new Error('none');
+  const salt = b64dec(b.salt), key = await hidKey(pw, salt, b.iter);
+  let P;
+  try { P = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64dec(b.iv) }, key, b64dec(b.ct)))); } catch (e) { throw new Error('bad'); }
+  HID.key = key; HID.salt = salt; HID.iter = b.iter;
+  mergeHidden(state, { ...emptyP(), ...P }, 2); HID.rv = true;
+}
+async function hidCreateVault(pw) {
+  HID.salt = crypto.getRandomValues(new Uint8Array(16)); HID.iter = 150000;
+  HID.key = await hidKey(pw, HID.salt, HID.iter);
+  await hidVaultWriteNow(emptyP()); HID.rv = true;
+}
+async function hidCloseVault() {
+  if (!HID.rv) return;
+  await HID.q;
+  const v = takeHidden(state, 2);
+  try { await hidVaultWriteNow(v); } catch (e) { mergeHidden(state, v, 2); throw e; }
+  HID.rv = false; HID.key = null; HID.salt = null;
+}
+// скрытое под паролем из файла: берём, если у нас своего нет; при замене — вместо своего, если в файле оно есть
+function hidAdoptVault(raw, choice) {
+  const fb = raw && raw.hiddenVault && raw.hiddenVault.ct ? raw.hiddenVault : null;
+  if (!fb) return '';
+  const mine = hidBlob();
+  if (!mine || choice === 'replace') { localStorage.setItem(HV_KEY, JSON.stringify(fb)); return '\nСкрытое под паролем из файла добавлено (пароль — тот, что был при экспорте).'; }
+  return '\nВ файле есть скрытое под паролем, но на этом устройстве своё уже есть — файловое не применено.';
+}
+// полная замена данных (импорт «заменить», возврат копии): скрытое без пароля берётся из st (узлы с hid = 1), скрытое под паролем не трогаем
+async function hidReplaceState(st) {
+  await hidCloseVault();
+  HID.rp = true; state = st; hidFixActive(); save();
+  hidClosePlain(); hidFixActive(); save();
+}
+
 let saveSeq = 0;
 function save() {
   saveSeq++;
   { const tt = DOC.getElementById('toast'); if (tt && tt.classList.contains('undo')) tt.className = ''; }
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(KEY, JSON.stringify(hidStore()));
     if (!storageOk) { storageOk = true; showWarn(); }
     maybeAuto();
     try { scheduleSyncDot(); } catch (e2) { /* модуль синхронизации ещё не загружен */ }
@@ -740,7 +927,7 @@ const fmtDate = ts => new Date(ts).toLocaleDateString('ru-RU');
 const fmtFull = ts => new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const fmtDateTime = ts => new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 function makeBackup(reason) {
-  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ ts: Date.now(), reason, data: state })); return true; } catch (e) { return false; }
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ ts: Date.now(), reason, data: hidShape(state) })); return true; } catch (e) { return false; }
 }
 function readBackup() {
   try {
@@ -761,8 +948,8 @@ async function restoreBackup() {
   });
   if (!ok) return;
   makeBackup('перед возвратом копии');
-  state = st; query = ''; $('#q').value = '';
-  save(); renderTabs(); renderList(); toast('Данные возвращены');
+  query = ''; $('#q').value = ''; await hidReplaceState(st);
+  renderTabs(); renderList(); toast('Данные возвращены');
 }
 function updateRemind() {
   const el = $('#remind'); if (!el) return;
@@ -816,7 +1003,7 @@ function toastUndo(msg, snap) {
   const seq = saveSeq;
   showToast(msg, '', () => {
     if (seq !== saveSeq) { toast('Отменить уже нельзя: после этого были другие изменения', true); return; }
-    state = JSON.parse(snap);
+    state = JSON.parse(snap); hidReconcile();
     save(); renderTabs(); renderList(); toast('Отменено');
   }, 6500);
 }
@@ -1169,14 +1356,14 @@ function renderTabs() {
   }, '★');
   $('#tabs').replaceChildren(star, ...shown.map(t =>
     h('button', {
-      class: 'chip' + (isOn(t) ? ' on' : ''), type: 'button', role: 'tab',
+      class: 'chip' + (isOn(t) ? ' on' : '') + (t.hid ? ' hidn' : ''), type: 'button', role: 'tab',
       'aria-selected': isOn(t) ? 'true' : 'false',
       onclick() {
         if (isOn(t)) return;
         state.special = false; state.active = t.id; query = ''; $('#q').value = '';
         save(); renderTabs(); renderList();
       }
-    }, (t.archived ? '🗄 ' : '') + t.name)));
+    }, (t.hid ? '👁 ' : '') + (t.archived ? '🗄 ' : '') + t.name)));
   const on = $('#tabs .chip.on');
   if (on) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
@@ -1225,7 +1412,7 @@ function makeCard(item, compact, crumb) {
   let timer = null, fired = false, sx = 0, sy = 0;
   const openFull = () => { fired = true; clearTimeout(timer); previewSheet(item.id); };
   const card = h('button', {
-    class: 'card' + (item.fav ? ' fav' : '') + (hasTitle ? '' : ' notitle') + (item.archived ? ' arch' : ''), type: 'button',
+    class: 'card' + (item.fav ? ' fav' : '') + (hasTitle ? '' : ' notitle') + (item.archived ? ' arch' : '') + (item.hid ? ' hidn' : ''), type: 'button',
     onclick() { if (selMode) { toggleItemSel(item); return; } if (fired) { fired = false; return; } copyItem(item, card); }
   },
     hasTitle ? h('span', { class: 'ttl', text: star + item.title }) : null,
@@ -1284,7 +1471,7 @@ function appendItems(box, items, chain) {
 function groupHead(g, count, open, searching) {
   const tab = curTab();
   const own = sel.has('g:' + g.id), picked = selMode && tab && selIsGroupSelected(tab, g);
-  return h('div', { class: 'ghead' + (selMode ? ' sel' : '') + (picked ? ' picked' : '') },
+  return h('div', { class: 'ghead' + (selMode ? ' sel' : '') + (picked ? ' picked' : '') + (g.hid ? ' hidn' : '') },
     h('button', {
       class: 'gtoggle', type: 'button', 'aria-expanded': String(open),
       onclick() { if (searching) return; g.collapsed = !g.collapsed; save(); renderList(); }
@@ -2311,6 +2498,7 @@ function itemSheet(id) {
             btn('Группа: ' + (g ? groupPath(tab, g) : 'без группы') + ' ›', () => { api.close(); groupPicker(id); }),
             state.tabs.length > 1 ? btn('В другую вкладку…', () => { api.close(); itemToTab(id); }) : null,
             btn('Дублировать', () => { api.close(); dupItem(id); }),
+            it.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('item', id); }) : btn('Скрыть…', () => { api.close(); hideSheet('item', id); }),
             it.title.trim() && it.text ? btn('Очистить запись (название останется)', () => {
               const snap = snapshot();
               it.text = ''; it.mod = Date.now();
@@ -2569,7 +2757,8 @@ function groupSheet(gid) {
                   btn('Дублировать группу', () => { api.close(); dupGroup(gid); }),
                   btn('Переместить в группу…', () => { api.close(); groupParentPicker(gid); }),
                   btn('Перенести в другую вкладку…', () => { api.close(); transferGroup(gid, 'move'); }),
-                  btn('Копировать в другую вкладку…', () => { api.close(); transferGroup(gid, 'copy'); })
+                  btn('Копировать в другую вкладку…', () => { api.close(); transferGroup(gid, 'copy'); }),
+                  g.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('group', gid); }) : btn('Скрыть…', () => { api.close(); hideSheet('group', gid); })
                 ] : []),
                 btn('Закрыть', () => api.close(), 'ghost')
               ]));
@@ -2856,6 +3045,7 @@ function tabMenu(id, after) {
       h('div', { class: 'btns' },
         btn('Переименовать', () => { api.close(); renameTab(id, after); }),
         btn(canArchive ? 'В архив' : 'В архив (это единственная вкладка)', () => { api.close(); archiveTab(id); after(); }, '', !canArchive),
+        t.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('tab', id); after(); }) : btn('Скрыть…', () => { api.close(); hideSheet('tab', id); }),
         btn('Закрыть', () => api.close(), 'ghost')));
   });
 }
@@ -2905,8 +3095,9 @@ function tabsSheet() {
 }
 
 /* ---------- экспорт / импорт ---------- */
-function exportData() {
-  const data = { app: 'my-templates', version: 1, appVersion: APP_VERSION, exportedAt: new Date().toISOString(), active: state.active, tabs: state.tabs, trash: state.trash };
+async function exportData() {
+  await HID.q;
+  const data = exportObject(state);
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const d = new Date(), p = n => String(n).padStart(2, '0');
@@ -3159,6 +3350,9 @@ $('#file').addEventListener('change', async e => {
     cancelValue: 'no'
   });
   if (choice === 'no') return;
+  await hidCloseVault(); const wasRp = HID.rp; hidOpenPlain();           // скрытое без пароля участвует в объединении; под паролем — не показано
+  const hidDone = () => { if (!wasRp) { hidClosePlain(); hidFixActive(); save(); } renderTabs(); renderList(); };
+  let vaultNote = '';
   if (choice === 'merge') {
     // сначала пробный прогон на копии: ищем шаблоны с одинаковым названием, но разным текстом
     const probe = JSON.parse(JSON.stringify(state)), conflicts = [];
@@ -3166,18 +3360,18 @@ $('#file').addEventListener('change', async e => {
     let decisions = new Map();
     if (conflicts.length) {
       decisions = await conflictSheet(conflicts);
-      if (!decisions) return;
+      if (!decisions) { hidDone(); return; }
     }
-    makeBackup('перед объединением с файлом');
+    makeBackup('перед объединением с файлом'); vaultNote = hidAdoptVault(raw, 'merge');
     const stat = mergeInto(state, incoming, c => decisions.get(c.srcId) || 'both');
     { const m = readMeta(); m.lastImport = { ts: Date.now(), mode: 'объединение', file: f.name || '' }; writeMeta(m); }
-    save(); renderTabs(); renderList();
+    save(); hidDone();
     await confirmDialog({
       title: 'Объединение завершено',
       message: 'Добавлено шаблонов: ' + stat.added + '\nПропущено повторов: ' + stat.dups +
         '\nНовых вкладок: ' + stat.tabs + ', новых групп: ' + stat.groups +
         (conflicts.length ? '\nПохожие шаблоны (' + conflicts.length + '): оставлено ваших — ' + stat.kept + ', взято из файла — ' + stat.replaced + ', добавлено оба — ' + stat.both : '') +
-        (stat.rows ? '\nСтрок из нескольких шаблонов восстановлено у имеющихся: ' + stat.rows : ''),
+        (stat.rows ? '\nСтрок из нескольких шаблонов восстановлено у имеющихся: ' + stat.rows : '') + vaultNote,
       buttons: [{ label: 'Понятно', value: true, kind: 'primary' }], cancelValue: true
     });
     return;
@@ -3189,12 +3383,12 @@ $('#file').addEventListener('change', async e => {
     buttons: [{ label: 'Заменить данные', value: true, kind: 'danger' }, { label: 'Отмена', value: false }],
     cancelValue: false
   });
-  if (!ok) return;
-  makeBackup('перед заменой данных из файла');
+  if (!ok) { hidDone(); return; }
+  makeBackup('перед заменой данных из файла'); vaultNote = hidAdoptVault(raw, 'replace');
   incoming.special = false;
-  state = incoming; query = ''; $('#q').value = '';
+  query = ''; $('#q').value = '';
   { const m = readMeta(); m.lastImport = { ts: Date.now(), mode: 'замена', file: f.name || '' }; writeMeta(m); }
-  save(); renderTabs(); renderList(); toast('Импорт выполнен');
+  await hidReplaceState(incoming); renderTabs(); renderList(); toast('Импорт выполнен' + vaultNote.replace(/\n+/g, ' '));
 });
 
 /* ---------- справка: текст лежит в отдельном файле help.part ---------- */
@@ -3232,6 +3426,7 @@ function menuSheet() {
           bk ? btn('Вернуть данные, как были ' + fmtDateTime(bk.ts) + ' (' + bk.reason + ')', () => { api.close(); restoreBackup(); }) : null,
           btn('Автокопии' + (meta.folderNeedPerm ? ' ⚠ нужен доступ к папке' : '') + '…', () => { api.close(); autoSheet(); }),
           btn('Подстановки в тексте ({дата}, {?поле})…', () => { api.close(); substSheet(); }),
+          hidMenuOff() ? null : btn(hidShown() ? 'Скрыть показанное' : 'Показать скрытые', () => { api.close(); hidToggle(); }),
           btn('Защита входом (пароль, биометрия)…' + (lockCfg() ? ' — включена' : ''), () => { api.close(); lockSheet(); }),
           btn('Хранилище и счётчик записей…', () => { api.close(); storageSheet(); }),
           btn('Экспорт в текстовый файл (.txt) — для чтения', () => { api.close(); textExportSheet(); })
@@ -3318,7 +3513,10 @@ async function unpackJson(entry) {
   if (!window.DecompressionStream) throw new Error('нет распаковки');
   return await new Response(new Blob([b64dec(entry.d)]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
-const exportObject = (st, ts) => ({ app: 'my-templates', version: 1, appVersion: APP_VERSION, exportedAt: new Date(ts || Date.now()).toISOString(), active: st.active, tabs: st.tabs, trash: st.trash });
+const exportObject = (st, ts) => {
+  const c = hidShape(st), vb = hidBlob();
+  return { app: 'my-templates', version: 1, appVersion: APP_VERSION, exportedAt: new Date(ts || Date.now()).toISOString(), active: c.active, tabs: c.tabs, trash: c.trash, ...(vb ? { hiddenVault: vb } : {}) };
+};
 function saveFile(name, text, type) {
   const blob = new Blob([text], { type: type || 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -3370,6 +3568,7 @@ async function writeFolderCopy(json, ts, keep) {
 async function autoBackup(reason, force) {
   const m = readMeta();
   if (m.autoOn === false && !force) return false;
+  await HID.q;
   const ts = Date.now(), json = JSON.stringify(exportObject(state, ts));
   const pk = await packJson(json);
   const list = autoRead();
@@ -3408,8 +3607,8 @@ async function restoreAutoEntry(e) {
   });
   if (!ok) return;
   makeBackup('перед возвратом автокопии');
-  st.special = false; state = st; query = ''; $('#q').value = '';
-  save(); renderTabs(); renderList(); toast('Данные возвращены из автокопии');
+  st.special = false; query = ''; $('#q').value = ''; await hidReplaceState(st);
+  renderTabs(); renderList(); toast('Данные возвращены из автокопии');
 }
 function autoSheet() {
   openModal((box, api) => {
@@ -4017,6 +4216,7 @@ function uiSheet() {
             ...(colmode === 'folders' ? [h('label', { class: 'chk' }, fix, h('span', { text: 'Папки закреплены в своих колонках (не перескакивают при раскрытии)' }))] : []),
             h('p', { class: 'msg', text: 'Папки колонками: каждая папка в своей колонке; порядок — по строкам (1-я, 2-я, 3-я рядом, 4-я под 1-й…) или по столбцам (сначала вниз по первой колонке, потом по второй). Сетка карточек: заголовок папки на всю ширину, а карточки внутри неё в несколько столбцов — по строкам (1-я, 2-я рядом, 3-я под 1-й…) или по столбцам (сначала вниз по первому столбцу, потом по второму). Рабочая часть при этом не уже 320 px на колонку. Режим сортировки всегда в одну колонку.' }))
         ]),
+        grp('hid', 'Скрытое', ...hidSettingsBlock(api)),
         ...(phone ? [] : [grp('mini', 'Мини-окно поверх всех окон (Ctrl+M)', ...miniBlock(api))]),
         grp('windows', 'Окна просмотра и правки',
           ...(phone ? [] : [slider('Ширина окна', 'pvw', 480, 1800, 20, px, 'px')]),
@@ -4091,15 +4291,15 @@ function syncLocal(S, now, tabs) {
   const A = { t: {}, g: {}, i: {}, order: { t: [], i: {}, g: {} }, obj: { t: {}, g: {}, i: {} } };
   const stamp = (obj, rec) => { if (S) { if (S.hash[rec.id] !== entHash(rec) || !obj.sm) obj.sm = now; } rec.sm = obj.sm || 0; return rec; };
   (tabs || state.tabs).forEach(tab => {
-    A.t[tab.id] = stamp(tab, { id: tab.id, name: tab.name, archived: !!tab.archived });
+    A.t[tab.id] = stamp(tab, { id: tab.id, name: tab.name, archived: !!tab.archived, ...(tab.hid === 1 ? { hid: 1 } : {}) });
     A.obj.t[tab.id] = tab; A.order.t.push(tab.id);
     A.order.g[tab.id] = tab.groups.map(g => g.id); A.order.i[tab.id] = tab.items.map(i => i.id);
     tab.groups.forEach(g => {
-      A.g[g.id] = stamp(g, { id: g.id, tab: tab.id, name: g.name, archived: !!g.archived, archByParent: !!g.archByParent, parent: g.parent || null, after: typeof g.after === 'string' ? g.after : null });
+      A.g[g.id] = stamp(g, { id: g.id, tab: tab.id, name: g.name, archived: !!g.archived, archByParent: !!g.archByParent, parent: g.parent || null, after: typeof g.after === 'string' ? g.after : null, ...(g.hid === 1 ? { hid: 1 } : {}) });
       A.obj.g[g.id] = { obj: g, tab };
     });
     tab.items.forEach(it => {
-      A.i[it.id] = stamp(it, { id: it.id, tab: tab.id, title: it.title, text: it.text, fav: !!it.fav, inline: !!it.inline, archived: !!it.archived, archByGroup: !!it.archByGroup, mod: it.mod || 0, cr: it.cr || 0, pin: it.pin || 0, group: it.group || null });
+      A.i[it.id] = stamp(it, { id: it.id, tab: tab.id, title: it.title, text: it.text, fav: !!it.fav, inline: !!it.inline, archived: !!it.archived, archByGroup: !!it.archByGroup, mod: it.mod || 0, cr: it.cr || 0, pin: it.pin || 0, group: it.group || null, ...(it.hid === 1 ? { hid: 1 } : {}) });
       A.obj.i[it.id] = { obj: it, tab };
     });
   });
@@ -4118,6 +4318,7 @@ function assembleTabs(F, ord, local) {
     const iids = orderIds(ord.i[tid], Object.keys(F.i).filter(id => F.i[id].tab === tid));
     return {
       id: tid, name: tr.name, archived: !!tr.archived, archiveOpen: lo ? !!lo.archiveOpen : false, sm: tr.sm,
+      ...(tr.hid === 1 ? { hid: 1 } : {}),
       groups: gids.map(id => { const g = F.g[id], lg = local && local.obj.g[id]; const o = { ...g, collapsed: lg ? !!lg.obj.collapsed : false }; delete o.tab; if (o.after === null) delete o.after; return o; }),
       items: iids.map(id => { const o = { ...F.i[id] }; delete o.tab; return o; })
     };
@@ -4311,9 +4512,16 @@ async function syncNow() {
   syncBusy(true, 'Подключаюсь к GitHub');
   try {
     let res;
-    for (let a = 0; a < 3; a++) {
-      try { res = await syncOnce(cfg, n => syncBusy(true, 'Синхронизация… ' + n)); break; }
-      catch (e) { if ((e.status === 422 || e.status === 409) && a < 2) continue; throw e; }
+    const hadV = HID.rv, hadP = HID.rp;
+    await hidCloseVault(); hidOpenPlain();        // под пароль в синхронизацию не входит; скрытое без пароля синхронизируется с пометкой
+    try {
+      for (let a = 0; a < 3; a++) {
+        try { res = await syncOnce(cfg, n => syncBusy(true, 'Синхронизация… ' + n)); break; }
+        catch (e) { if ((e.status === 422 || e.status === 409) && a < 2) continue; throw e; }
+      }
+    } finally {
+      hidReconcile(); if (!hadP) hidClosePlain(); hidFixActive(); save();
+      if (hadV) toast('Скрытое под паролем спрятано на время синхронизации');
     }
     selMode = false; sel.clear(); sortSel.clear();
     syncBusy(false); if (dlg) dlg.close();
@@ -4536,7 +4744,7 @@ const isLocked = () => DOC.documentElement.classList.contains('locked');
 function markLockSkip() { try { sessionStorage.setItem('lockSkip', String(Date.now())); } catch (e) {} }
 function lockNow() {
   if (!lockCfg()) return;
-  miniUnstrip();
+  miniUnstrip(); hidConcealAll();
   [...$('#modals').children].forEach(o => o.classList.add('lockhold'));
   DOC.documentElement.classList.add('locked');
   drawLock();
@@ -4629,6 +4837,186 @@ setInterval(() => {
   if (m > 0 && Date.now() - lockLastAct >= m * 60000) lockNow();
 }, 5000);
 const AUTO_OPTS = [[0, 'Сразу при сворачивании'], [60, 'Через 1 минуту'], [300, 'Через 5 минут'], [900, 'Через 15 минут'], [-1, 'Только при открытии приложения']];
+
+/* ---------- скрытое: интерфейс ---------- */
+const hidAutoMin = () => { const v = readMeta().hidAuto; return v == null ? 5 : v; };   // 0 — сразу при сворачивании, −1 — только вручную
+const hidMenuOff = () => !!readMeta().hidMenuOff;
+const hidShown = () => HID.rp || HID.rv;
+const hidHint = () => hidMenuOff() ? 'Показать: Ctrl+Shift+H или долгое нажатие на название приложения' : 'Показать: ⋮ → Ещё… → «Показать скрытые»';
+function updateHidUi() { const b = DOC.getElementById('hidBar'); if (b) b.hidden = !hidShown(); }
+function hidTarget(kind, id) {
+  if (kind === 'tab') { const t = state.tabs.find(x => x.id === id); return t ? { node: t, name: t.name } : null; }
+  for (const t of state.tabs) {
+    if (kind === 'group') { const g = t.groups.find(x => x.id === id); if (g) return { node: g, name: g.name }; }
+    else { const i = t.items.find(x => x.id === id); if (i) return { node: i, name: i.title || (i.text || '').slice(0, 30) }; }
+  }
+  return null;
+}
+function hidAskPw(title, errText, allowPlain) {
+  return new Promise(resolve => {
+    openModal((box, api) => {
+      const pw = pwField('Пароль скрытого', false), err = h('p', { class: 'err', text: errText || '' });
+      let done = false; const fin = v => { if (!done) { done = true; resolve(v); } };
+      api.dismiss = () => { api.close(); fin(null); };
+      const go = () => { if (!pw.value) return; api.close(); fin(pw.value); };
+      pw.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      box.append(h('h2', { text: title }), pw, err,
+        h('div', { class: 'btns', style: 'margin-top:12px' }, btn('Показать', go, 'primary'),
+          allowPlain ? btn('Только без пароля', () => { api.close(); fin('plain'); }) : null, btn('Отмена', api.dismiss, 'ghost')));
+      setTimeout(() => pw.focus(), 30);
+    });
+  });
+}
+// true — под пароль открыто, 'plain' — выбрано «только без пароля», false — отмена
+async function hidUnlockFlow(allowPlain) {
+  let err = '';
+  for (;;) {
+    if (HID.until > Date.now()) { toast('Слишком много попыток. Подождите ' + Math.ceil((HID.until - Date.now()) / 1000) + ' с', true); return false; }
+    const r = await hidAskPw('Пароль скрытого', err, allowPlain);
+    if (r == null) return false;
+    if (r === 'plain') return 'plain';
+    try { await hidOpenVault(r); HID.fails = 0; return true; }
+    catch (e) { HID.fails++; if (HID.fails >= 5) HID.until = Date.now() + Math.min(30000 * Math.pow(2, HID.fails - 5), 900000); err = 'Неверный пароль'; }
+  }
+}
+function hidSetupPw(title) {
+  return new Promise(resolve => {
+    openModal((box, api) => {
+      const c = lockCfg(), p1 = pwField('Пароль скрытого (от 4 знаков)', false), p2 = pwField('Повторите пароль', false);
+      const lp = c && c.hash ? pwField('Пароль входа', c.num) : null;
+      const err = h('p', { class: 'err', text: '' });
+      let done = false; const fin = v => { if (!done) { done = true; resolve(v); } };
+      api.dismiss = () => { api.close(); fin(null); };
+      const ok = () => {
+        if (p1.value.length < 4) { err.textContent = 'Пароль слишком короткий'; return; }
+        if (p1.value !== p2.value) { err.textContent = 'Пароли не совпадают'; return; }
+        api.close(); fin(p1.value);
+      };
+      const useLogin = async () => {
+        let good = false; try { good = (await pwHash(lp.value, unb64(c.salt), c.iter)) === c.hash; } catch (e) {}
+        if (!good) { err.textContent = 'Неверный пароль входа'; return; }
+        api.close(); fin(lp.value);
+      };
+      [p1, p2].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }));
+      box.append(h('h2', { text: title || 'Пароль для скрытого' }),
+        h('p', { class: 'msg', text: 'Этот пароль защищает скрытое под паролем. Забытый пароль восстановить нельзя — скрытое будет потеряно.' }),
+        p1, p2, err,
+        h('div', { class: 'btns', style: 'margin-top:12px' }, btn('Задать пароль', ok, 'primary'), btn('Отмена', api.dismiss, 'ghost')),
+        ...(lp ? [h('p', { class: 'tmeta', style: 'margin-top:14px', text: 'Или такой же, как пароль входа в приложение (введите его один раз):' }), lp, btn('Использовать пароль входа', useLogin)] : []));
+      setTimeout(() => p1.focus(), 30);
+    });
+  });
+}
+function hidAfterChange() {
+  hidFixActive(); save(); selMode = false; sel.clear();
+  renderTabs(); renderList(); updateHidUi();
+}
+function hideSheet(kind, id) {
+  const r = hidTarget(kind, id); if (!r) return;
+  const what = kind === 'tab' ? 'Вкладка будет скрыта целиком, со всем содержимым.' : kind === 'group' ? 'Группа будет скрыта вместе с подгруппами и шаблонами.' : 'Шаблон будет скрыт.';
+  openModal((box, api) => box.append(h('h2', { text: 'Скрыть: ' + (r.name || 'без названия') }),
+    h('p', { class: 'msg', text: what + ' Скрытое пропадает из списков и поиска.\n«Без пароля» — просто убрать с глаз. «Под пароль» — ещё и зашифровать: без пароля не прочитать, на GitHub не отправляется.' }),
+    h('div', { class: 'btns' },
+      btn('Скрыть без пароля', () => { api.close(); hidDo(kind, id, 1); }, 'primary'),
+      btn('Скрыть под пароль', () => { api.close(); hidDo(kind, id, 2); }),
+      btn('Отмена', () => api.close(), 'ghost'))));
+}
+async function hidDo(kind, id, lv) {
+  if (kind === 'tab' && !state.tabs.some(t => t.id !== id && !t.archived && !t.hid)) { toast('Нельзя скрыть единственную вкладку', true); return; }
+  const wasP = HID.rp, wasV = HID.rv;
+  if (lv === 2) {
+    if (!cryptoOk()) { toast('Пароль недоступен: браузер не поддерживает шифрование на этой странице', true); return; }
+    if (!HID.rv) {
+      if (hidBlob()) { if ((await hidUnlockFlow(false)) !== true) return; }
+      else { const pw = await hidSetupPw(); if (pw == null) return; await hidCreateVault(pw); }
+    }
+  } else hidOpenPlain();
+  const r = hidTarget(kind, id); if (!r) return;
+  r.node.hid = lv;
+  try { if (lv === 1 && !wasP) { save(); hidClosePlain(); } if (lv === 2 && !wasV) { save(); await hidCloseVault(); } }
+  catch (e) { toast('Не удалось спрятать под пароль', true); }
+  hidAfterChange();
+  showToast('Скрыто ' + (lv === 2 ? 'под пароль' : 'без пароля') + '. ' + hidHint(), '', null, 5500);
+}
+function hidUnflag(kind, id) {
+  const r = hidTarget(kind, id); if (!r || !r.node.hid) return;
+  delete r.node.hid; save(); renderTabs(); renderList(); toast('Скрытие убрано');
+}
+async function hidReveal() {
+  if (!hidAny()) { toast('Скрытого пока нет'); return; }
+  if (hidShown() && (HID.rv || !hidBlob())) { toast('Скрытое уже показано'); return; }
+  hidOpenPlain();
+  if (hidBlob() && !HID.rv) await hidUnlockFlow(true);
+  lockLastAct = Date.now();
+  renderTabs(); renderList(); updateHidUi();
+  if (!hidShown()) return;
+  toast('Скрытое показано');
+}
+async function hidConcealAll() {
+  if (HID.busy || !hidShown()) return;
+  HID.busy = true;
+  try {
+    stack.slice().forEach(m => { try { m.dismiss(); } catch (e) {} });
+    selMode = false; sel.clear();
+    await hidCloseVault(); hidClosePlain(); hidFixActive(); save();
+  } catch (e) { toast('Не удалось спрятать скрытое под паролем — оно остаётся показанным', true); }
+  finally { HID.busy = false; }
+  renderTabs(); renderList(); updateHidUi();
+}
+const hidToggle = () => hidShown() ? hidConcealAll() : hidReveal();
+async function hidChangePw() {
+  if (!hidBlob()) return;
+  const wasV = HID.rv;
+  if (!HID.rv && (await hidUnlockFlow(false)) !== true) return;
+  const pw = await hidSetupPw('Новый пароль для скрытого'); if (pw == null) { if (!wasV) { await hidCloseVault(); hidAfterChange(); } return; }
+  const oldK = HID.key, oldS = HID.salt, oldI = HID.iter;
+  try {
+    HID.salt = crypto.getRandomValues(new Uint8Array(16)); HID.iter = 150000; HID.key = await hidKey(pw, HID.salt, HID.iter);
+    await HID.q; await hidVaultWriteNow(takeHidden(cloneJ(state), 2));
+    toast('Пароль скрытого изменён');
+  } catch (e) { HID.key = oldK; HID.salt = oldS; HID.iter = oldI; toast('Не удалось сменить пароль', true); }
+  if (!wasV) await hidCloseVault();
+  hidAfterChange();
+}
+async function hidDeleteVault() {
+  const v = await confirmDialog({
+    title: 'Удалить скрытое под паролем?',
+    message: 'Всё, что скрыто под пароль, будет стёрто НАВСЕГДА — без пароля его не прочитать и не вернуть. Скрытое без пароля не затрагивается.',
+    buttons: [{ label: 'Удалить скрытое под паролем', value: 'del', kind: 'danger' }, { label: 'Отмена', value: null, kind: 'ghost' }], cancelValue: null });
+  if (v !== 'del') return;
+  if (HID.rv) { takeHidden(state, 2); HID.rv = false; HID.key = null; HID.salt = null; }
+  try { localStorage.removeItem(HV_KEY); } catch (e) {}
+  hidAfterChange(); toast('Скрытое под паролем удалено');
+}
+const HID_AUTO_OPTS = [[0, 'Сразу при сворачивании'], [1, 'Через 1 минуту'], [5, 'Через 5 минут'], [15, 'Через 15 минут'], [-1, 'Только вручную']];
+function hidSettingsBlock(api) {
+  const m = readMeta(), off = h('input', { type: 'checkbox' }); off.checked = !!m.hidMenuOff;
+  off.addEventListener('change', () => { const x = readMeta(); x.hidMenuOff = off.checked; writeMeta(x); });
+  const cur = hidAutoMin(), btns = [];
+  const opts = HID_AUTO_OPTS.map(([v, n]) => { const b = btn(n, () => { const x = readMeta(); x.hidAuto = v; writeMeta(x); btns.forEach(([bb, vv]) => bb.classList.toggle('primary', vv === v)); }, cur === v ? 'primary' : ''); btns.push([b, v]); return b; });
+  return [
+    h('p', { class: 'msg', text: 'Скрыть можно вкладку, группу, подгруппу или шаблон: «⋯» → «Скрыть…». Без пароля — просто убрать из списков и поиска. Под пароль — ещё и зашифровать; такое скрытое хранится только на этом устройстве и на GitHub не отправляется.' }),
+    h('label', { class: 'chk' }, off, h('span', { text: 'Не показывать пункт «Показать скрытые» в меню (открывать: Ctrl+Shift+H или долгое нажатие на название приложения)' })),
+    h('div', { class: 'uilbl', text: 'Скрывать снова' }),
+    h('div', { class: 'thm' }, opts),
+    h('div', { class: 'btns', style: 'margin-top:10px' },
+      btn(hidShown() ? 'Скрыть показанное' : 'Показать скрытые…', () => { api.close(); hidToggle(); }),
+      hidBlob() ? btn('Сменить пароль скрытого…', () => { api.close(); hidChangePw(); }) : null,
+      hidBlob() ? btn('Забыли пароль — удалить скрытое под паролем…', () => { api.close(); hidDeleteVault(); }, 'danger') : null)
+  ];
+}
+// автоскрытие: при сворачивании, по бездействию, при блокировке; Ctrl+Shift+H и долгое нажатие на название — показать/скрыть
+document.addEventListener('visibilitychange', () => { if (document.hidden && hidShown() && hidAutoMin() === 0 && !pip) hidConcealAll(); });
+setInterval(() => { const m = hidAutoMin(); if (hidShown() && m > 0 && Date.now() - lockLastAct >= m * 60000) hidConcealAll(); }, 5000);
+addDocListener('keydown', e => { if (e.ctrlKey && e.shiftKey && !e.altKey && e.code === 'KeyH' && !isLocked()) { e.preventDefault(); hidToggle(); } });
+{
+  let t = null; const h1 = $('.bar h1');
+  const stop = () => { clearTimeout(t); t = null; };
+  h1.addEventListener('pointerdown', () => { stop(); t = setTimeout(() => { t = null; if (!isLocked()) hidToggle(); }, 900); });
+  ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(ev => h1.addEventListener(ev, stop));
+  h1.addEventListener('contextmenu', e => e.preventDefault());
+  $('#hidConceal').addEventListener('click', hidConcealAll);
+}
 
 function askPassword(title, hint) {
   return new Promise(resolve => {
