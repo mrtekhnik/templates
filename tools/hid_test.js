@@ -107,6 +107,25 @@ const { chromium } = require('playwright');
   await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Показать скрытые'); await sleep(300);
   await p.locator('.sheet').last().locator('button', { hasText: 'Только без пароля' }).click(); await sleep(400);
   ok(await has('Тайный') && !(await p.locator('#hidBar').isVisible()), 'плашка отключена: скрытое показано без плашки');
+  // после «Только без пароля» вауэлт открывается кнопкой в плашке
+  await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('my-templates-v1:meta')); m.hidNoBar = false; localStorage.setItem('my-templates-v1:meta', JSON.stringify(m)); });
+  await p.keyboard.press('Control+Shift+KeyH'); await sleep(800);
+  await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Показать скрытые'); await sleep(300);
+  await p.locator('.sheet').last().locator('button', { hasText: 'Только без пароля' }).click(); await sleep(400);
+  ok(await p.locator('#hidMore').isVisible() && !(await has('Парольный')), 'после «Только без пароля»: кнопка «Показать под паролем», вауэлт закрыт');
+  await p.click('#hidMore'); await sleep(300);
+  await p.fill('.sheet input.pwmask', 'vaultpw1'); await p.press('.sheet input.pwmask', 'Enter'); await sleep(1800);
+  ok(await has('Парольный') && !(await p.locator('#hidMore').isVisible()), 'вауэлт показан кнопкой, кнопка пропала');
+  // снять скрытие со всех — плашка пропадает (отдельная чистая страница)
+  const p2 = await (await b.newContext({ viewport: { width: 420, height: 900 } })).newPage();
+  await p2.addInitScript(() => { try { if (!localStorage.getItem('my-templates-v1')) localStorage.setItem('my-templates-v1', JSON.stringify({ active: 't1', trash: [], tabs: [{ id: 't1', name: 'Р', groups: [], items: [{ id: 'x1', title: 'Один', text: 'а', group: null }, { id: 'x2', title: 'Два', text: 'б', group: null }] }] })); } catch (e) {} });
+  await p2.goto('http://localhost:8770/index.html'); await p2.waitForTimeout(500);
+  await p2.locator('button.more[aria-label="Действия: Один"]').click(); await p2.locator('.sheet button', { hasText: 'Ещё…' }).click(); await p2.locator('.sheet button', { hasText: 'Скрыть…' }).click(); await p2.locator('.sheet button', { hasText: 'Скрыть без пароля' }).click(); await p2.waitForTimeout(400);
+  await p2.click('#menu'); await p2.click('text=Ещё…'); await p2.click('text=Показать скрытые'); await p2.waitForTimeout(400);
+  ok(await p2.locator('#hidBar').isVisible(), 'чистая страница: плашка видна, пока скрытое есть');
+  await p2.locator('button.more[aria-label="Действия: Один"]').click(); await p2.locator('.sheet button', { hasText: 'Ещё…' }).click(); await p2.locator('.sheet button', { hasText: 'Убрать скрытие' }).click(); await p2.waitForTimeout(600);
+  ok(!(await p2.locator('#hidBar').isVisible()), 'скрытого не осталось: плашка исчезла');
+  ok((await p2.locator('#list .card', { hasText: 'Один' }).count()) === 1, 'запись осталась в списке');
   // сброс экрана блокировки не ломает; ничего не упало
   ok(errs.length === 0, 'нет ошибок JS: ' + JSON.stringify(errs));
   console.log(fails ? 'FAILS: ' + fails : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);

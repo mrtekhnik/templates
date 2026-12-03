@@ -534,7 +534,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
       <button class="scope" id="arch" type="button" aria-pressed="false" aria-label="Искать также в архиве">Архив</button></div>
   <div class="sortbar" id="sortbar" hidden><span>Тяните за ⠿. Вверх/вниз — порядок, на другую группу — перенос (первый шаблон строки тянет всю строку), влево — отдельная строка, вправо — в строку с предыдущим.</span>
       <button class="btn" id="sortDone" type="button" style="width:auto;min-height:40px;padding:0 16px">Готово</button></div>
-  <div id="hidBar" class="hidbar" hidden><span>Показано скрытое</span><button id="hidConceal" class="btn sm" type="button">Скрыть</button></div>
+  <div id="hidBar" class="hidbar" hidden><span>Показано скрытое</span><button id="hidMore" class="btn sm" type="button" hidden>Показать под паролем</button><button id="hidConceal" class="btn sm" type="button">Скрыть</button></div>
   <div id="remind" class="remind" hidden></div>
   <div id="warn" hidden></div>
   <div id="updbar" role="status" hidden><span>Доступна новая версия</span><button class="ub" id="updBtn" type="button">Обновить</button><button class="ux" id="updX" type="button" aria-label="Скрыть">✕</button></div>
@@ -563,7 +563,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-03.7';
+const APP_VERSION = '2026-12-03.8';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -3428,6 +3428,7 @@ function menuSheet() {
           btn('Автокопии' + (meta.folderNeedPerm ? ' ⚠ нужен доступ к папке' : '') + '…', () => { api.close(); autoSheet(); }),
           btn('Подстановки в тексте ({дата}, {?поле})…', () => { api.close(); substSheet(); }),
           hidMenuOff() || !hidCanHide() ? null : btn(hidShown() ? 'Скрыть показанное' : 'Показать скрытые', () => { api.close(); hidToggle(); }),
+          hidMenuOff() || !hidCanHide() || !hidShown() || !hidVaultLocked() ? null : btn('Показать скрытое под паролем', () => { api.close(); hidRevealVault(); }),
           btn('Защита входом (пароль, биометрия)…' + (lockCfg() ? ' — включена' : ''), () => { api.close(); lockSheet(); }),
           btn('Хранилище и счётчик записей…', () => { api.close(); storageSheet(); }),
           btn('Экспорт в текстовый файл (.txt) — для чтения', () => { api.close(); textExportSheet(); })
@@ -4848,7 +4849,13 @@ const hidShown = () => HID.rp || HID.rv;
 const hidHint = () => hidMenuOff() ? 'Показать: Ctrl+Shift+H или долгое нажатие на название приложения' : 'Показать: ⋮ → Ещё… → «Показать скрытые»';
 const hidNoBar = () => !!readMeta().hidNoBar, hidNoToast = () => !!readMeta().hidNoToast;
 const hidNote = m => { if (!hidNoToast()) toast(m); };
-function updateHidUi() { const b = DOC.getElementById('hidBar'); if (b) b.hidden = !hidShown() || hidNoBar(); }
+const hidVaultLocked = () => { const b = hidBlob(); return !HID.rv && !!(b && b.ids && b.ids.length); };
+const hidPresent = () => hidFlagged(state) || (!HID.rp && hidHas(hidP())) || hidVaultLocked();
+function updateHidUi() {
+  const b = DOC.getElementById('hidBar'), m = DOC.getElementById('hidMore');
+  if (b) b.hidden = !hidShown() || hidNoBar() || !hidPresent();
+  if (m) m.hidden = !hidVaultLocked();
+}
 function hidTarget(kind, id) {
   if (kind === 'tab') { const t = state.tabs.find(x => x.id === id); return t ? { node: t, name: t.name } : null; }
   for (const t of state.tabs) {
@@ -4857,7 +4864,7 @@ function hidTarget(kind, id) {
   }
   return null;
 }
-function hidAskPw(title, errText, allowPlain) {
+function hidAskPw(title, errText, allowPlain, okLabel) {
   return new Promise(resolve => {
     openModal((box, api) => {
       const pw = pwField('Пароль скрытого', false), err = h('p', { class: 'err', text: errText || '' });
@@ -4866,18 +4873,18 @@ function hidAskPw(title, errText, allowPlain) {
       const go = () => { if (!pw.value) return; api.close(); fin(pw.value); };
       pw.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       box.append(h('h2', { text: title }), pw, err,
-        h('div', { class: 'btns', style: 'margin-top:12px' }, btn('Показать', go, 'primary'),
+        h('div', { class: 'btns', style: 'margin-top:12px' }, btn(okLabel || 'Показать', go, 'primary'),
           allowPlain ? btn('Только без пароля', () => { api.close(); fin('plain'); }) : null, btn('Отмена', api.dismiss, 'ghost')));
       setTimeout(() => pw.focus(), 30);
     });
   });
 }
 // true — под пароль открыто, 'plain' — выбрано «только без пароля», false — отмена
-async function hidUnlockFlow(allowPlain) {
+async function hidUnlockFlow(allowPlain, okLabel) {
   let err = '';
   for (;;) {
     if (HID.until > Date.now()) { toast('Слишком много попыток. Подождите ' + Math.ceil((HID.until - Date.now()) / 1000) + ' с', true); return false; }
-    const r = await hidAskPw('Пароль скрытого', err, allowPlain);
+    const r = await hidAskPw('Пароль скрытого', err, allowPlain, okLabel);
     if (r == null) return false;
     if (r === 'plain') return 'plain';
     try { await hidOpenVault(r); HID.fails = 0; return true; }
@@ -4932,7 +4939,7 @@ async function hidDo(kind, id, lv) {
   if (lv === 2) {
     if (!cryptoOk()) { toast('Пароль недоступен: браузер не поддерживает шифрование на этой странице', true); return; }
     if (!HID.rv) {
-      if (hidBlob()) { if ((await hidUnlockFlow(false)) !== true) return; }
+      if (hidBlob()) { if ((await hidUnlockFlow(false, 'Продолжить')) !== true) return; }
       else { const pw = await hidSetupPw(); if (pw == null) return; await hidCreateVault(pw); }
     }
   } else hidOpenPlain();
@@ -4946,6 +4953,7 @@ async function hidDo(kind, id, lv) {
 function hidUnflag(kind, id) {
   const r = hidTarget(kind, id); if (!r || !r.node.hid) return;
   delete r.node.hid; save(); renderTabs(); renderList(); hidNote('Скрытие убрано');
+  if (hidShown() && !hidPresent()) hidConcealAll(); else updateHidUi();
 }
 async function hidReveal() {
   if (!hidAny()) { toast('Скрытого пока нет'); return; }
@@ -4972,11 +4980,16 @@ async function hidConcealAll() {
   finally { HID.busy = false; }
   renderTabs(); renderList(); updateHidUi();
 }
+async function hidRevealVault() {
+  if (!hidVaultLocked()) return;
+  if ((await hidUnlockFlow(false)) === true) { lockLastAct = Date.now(); renderTabs(); renderList(); hidNote('Скрытое под паролем показано'); }
+  updateHidUi();
+}
 const hidToggle = () => hidShown() ? hidConcealAll() : hidReveal();
 async function hidChangePw() {
   if (!hidBlob()) return;
   const wasV = HID.rv;
-  if (!HID.rv && (await hidUnlockFlow(false)) !== true) return;
+  if (!HID.rv && (await hidUnlockFlow(false, 'Продолжить')) !== true) return;
   const pw = await hidSetupPw('Новый пароль для скрытого'); if (pw == null) { if (!wasV) { await hidCloseVault(); hidAfterChange(); } return; }
   const oldK = HID.key, oldS = HID.salt, oldI = HID.iter;
   try {
@@ -5034,6 +5047,7 @@ addDocListener('keydown', e => { if (e.ctrlKey && e.shiftKey && !e.altKey && e.c
   ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(ev => h1.addEventListener(ev, stop));
   h1.addEventListener('contextmenu', e => e.preventDefault());
   $('#hidConceal').addEventListener('click', hidConcealAll);
+  $('#hidMore').addEventListener('click', hidRevealVault);
 }
 
 function askPassword(title, hint) {
