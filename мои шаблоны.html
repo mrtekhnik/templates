@@ -562,7 +562,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-03.3';
+const APP_VERSION = '2026-12-03.4';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -4170,7 +4170,6 @@ function uiSheet() {
       box.replaceChildren(
         h('h2', { text: 'Оформление и размеры' }),
         mkPreview(),
-        h('p', { class: 'msg', text: 'Сейчас настраивается профиль: ' + (phone ? 'ТЕЛЕФОН (узкий экран, до 700 px)' : 'КОМПЬЮТЕР (широкий экран)') + '. Для телефона и для компьютера настройки хранятся отдельно (на каждом устройстве свои). В экспорт базы они не входят. Ползунок двигается только за кружок; рядом кнопки «−» и «+», а рядом со значением видно, насколько оно отличается от стандартного (нажмите на него, чтобы вернуть). Разделы ниже раскрываются нажатием.' }),
         grp('color', 'Тема и цвет',
           h('div', { class: 'uilbl', text: 'Тема' }),
           h('div', { class: 'thm' }, Object.entries(THEME_NAMES).map(([k, n]) =>
