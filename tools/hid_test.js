@@ -94,6 +94,8 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('my-templates-v1:meta')); m.hidNoVault = true; localStorage.setItem('my-templates-v1:meta', JSON.stringify(m)); });
   await item('Обычный'); await sheetBtn('Ещё…');
   ok((await p.locator('.sheet').last().locator('button', { hasText: 'Скрыть…' }).count()) === 0, 'оба отключены: «Скрыть…» в меню нет');
+  await p.keyboard.press('Escape'); await p.click('#menu'); await p.click('text=Ещё…');
+  ok((await p.locator('.sheet').last().locator('button', { hasText: 'Показать скрытые' }).count()) === 0, 'оба отключены: «Показать скрытые» в меню нет');
   await p.keyboard.press('Escape');
   // сброс экрана блокировки не ломает; ничего не упало
   ok(errs.length === 0, 'нет ошибок JS: ' + JSON.stringify(errs));
