@@ -562,7 +562,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-03.1';
+const APP_VERSION = '2026-12-03.2';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -2498,7 +2498,7 @@ function itemSheet(id) {
             btn('Группа: ' + (g ? groupPath(tab, g) : 'без группы') + ' ›', () => { api.close(); groupPicker(id); }),
             state.tabs.length > 1 ? btn('В другую вкладку…', () => { api.close(); itemToTab(id); }) : null,
             btn('Дублировать', () => { api.close(); dupItem(id); }),
-            it.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('item', id); }) : btn('Скрыть…', () => { api.close(); hideSheet('item', id); }),
+            it.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('item', id); }) : hidCanHide() ? btn('Скрыть…', () => { api.close(); hideSheet('item', id); }) : null,
             it.title.trim() && it.text ? btn('Очистить запись (название останется)', () => {
               const snap = snapshot();
               it.text = ''; it.mod = Date.now();
@@ -2758,7 +2758,7 @@ function groupSheet(gid) {
                   btn('Переместить в группу…', () => { api.close(); groupParentPicker(gid); }),
                   btn('Перенести в другую вкладку…', () => { api.close(); transferGroup(gid, 'move'); }),
                   btn('Копировать в другую вкладку…', () => { api.close(); transferGroup(gid, 'copy'); }),
-                  g.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('group', gid); }) : btn('Скрыть…', () => { api.close(); hideSheet('group', gid); })
+                  g.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('group', gid); }) : hidCanHide() ? btn('Скрыть…', () => { api.close(); hideSheet('group', gid); }) : null
                 ] : []),
                 btn('Закрыть', () => api.close(), 'ghost')
               ]));
@@ -3045,7 +3045,7 @@ function tabMenu(id, after) {
       h('div', { class: 'btns' },
         btn('Переименовать', () => { api.close(); renameTab(id, after); }),
         btn(canArchive ? 'В архив' : 'В архив (это единственная вкладка)', () => { api.close(); archiveTab(id); after(); }, '', !canArchive),
-        t.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('tab', id); after(); }) : btn('Скрыть…', () => { api.close(); hideSheet('tab', id); }),
+        t.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('tab', id); after(); }) : hidCanHide() ? btn('Скрыть…', () => { api.close(); hideSheet('tab', id); }) : null,
         btn('Закрыть', () => api.close(), 'ghost')));
   });
 }
@@ -4841,6 +4841,8 @@ const AUTO_OPTS = [[0, 'Сразу при сворачивании'], [60, 'Че
 /* ---------- скрытое: интерфейс ---------- */
 const hidAutoMin = () => { const v = readMeta().hidAuto; return v == null ? 5 : v; };   // 0 — сразу при сворачивании, −1 — только вручную
 const hidMenuOff = () => !!readMeta().hidMenuOff;
+const hidNoPlain = () => !!readMeta().hidNoPlain, hidNoVault = () => !!readMeta().hidNoVault;
+const hidCanHide = () => !(hidNoPlain() && hidNoVault());
 const hidShown = () => HID.rp || HID.rv;
 const hidHint = () => hidMenuOff() ? 'Показать: Ctrl+Shift+H или долгое нажатие на название приложения' : 'Показать: ⋮ → Ещё… → «Показать скрытые»';
 function updateHidUi() { const b = DOC.getElementById('hidBar'); if (b) b.hidden = !hidShown(); }
@@ -4917,8 +4919,8 @@ function hideSheet(kind, id) {
   openModal((box, api) => box.append(h('h2', { text: 'Скрыть: ' + (r.name || 'без названия') }),
     h('p', { class: 'msg', text: what + ' Скрытое пропадает из списков и поиска.\n«Без пароля» — просто убрать с глаз. «Под пароль» — ещё и зашифровать: без пароля не прочитать, на GitHub не отправляется.' }),
     h('div', { class: 'btns' },
-      btn('Скрыть без пароля', () => { api.close(); hidDo(kind, id, 1); }, 'primary'),
-      btn('Скрыть под пароль', () => { api.close(); hidDo(kind, id, 2); }),
+      hidNoPlain() ? null : btn('Скрыть без пароля', () => { api.close(); hidDo(kind, id, 1); }, 'primary'),
+      hidNoVault() ? null : btn('Скрыть под пароль', () => { api.close(); hidDo(kind, id, 2); }, hidNoPlain() ? 'primary' : ''),
       btn('Отмена', () => api.close(), 'ghost'))));
 }
 async function hidDo(kind, id, lv) {
@@ -4997,6 +4999,11 @@ function hidSettingsBlock(api) {
   return [
     h('p', { class: 'msg', text: 'Скрыть можно вкладку, группу, подгруппу или шаблон: «⋯» → «Скрыть…». Без пароля — просто убрать из списков и поиска. Под пароль — ещё и зашифровать; такое скрытое хранится только на этом устройстве и на GitHub не отправляется.' }),
     h('label', { class: 'chk' }, off, h('span', { text: 'Не показывать пункт «Показать скрытые» в меню (открывать: Ctrl+Shift+H или долгое нажатие на название приложения)' })),
+    ...[['hidNoPlain', 'Не предлагать «Скрыть без пароля»'], ['hidNoVault', 'Не предлагать «Скрыть под пароль»']].map(([k, t]) => {
+      const c = h('input', { type: 'checkbox' }); c.checked = !!m[k];
+      c.addEventListener('change', () => { const x = readMeta(); x[k] = c.checked; writeMeta(x); });
+      return h('label', { class: 'chk' }, c, h('span', { text: t }));
+    }),
     h('div', { class: 'uilbl', text: 'Скрывать снова' }),
     h('div', { class: 'thm' }, opts),
     h('div', { class: 'btns', style: 'margin-top:10px' },

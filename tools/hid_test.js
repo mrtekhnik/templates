@@ -86,6 +86,15 @@ const { chromium } = require('playwright');
   await p.fill('.sheet input.pwmask', 'vaultpw1'); await p.press('.sheet input.pwmask', 'Enter'); await sleep(1800);
   ok(await has('Парольный') && await has('Тайный'), 'импорт-замена: вауэлт открывается прежним паролем, данные целы');
   await p.click('#hidConceal'); await sleep(1200);
+  // отключение уровней
+  await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('my-templates-v1:meta') || '{}'); m.hidNoPlain = true; localStorage.setItem('my-templates-v1:meta', JSON.stringify(m)); });
+  await item('Обычный'); await sheetBtn('Ещё…'); await sheetBtn('Скрыть…');
+  ok((await p.locator('.sheet').last().locator('button', { hasText: 'без пароля' }).count()) === 0 && (await p.locator('.sheet').last().locator('button', { hasText: 'под пароль' }).count()) === 1, 'отключён «без пароля»: остался только «под пароль»');
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('my-templates-v1:meta')); m.hidNoVault = true; localStorage.setItem('my-templates-v1:meta', JSON.stringify(m)); });
+  await item('Обычный'); await sheetBtn('Ещё…');
+  ok((await p.locator('.sheet').last().locator('button', { hasText: 'Скрыть…' }).count()) === 0, 'оба отключены: «Скрыть…» в меню нет');
+  await p.keyboard.press('Escape');
   // сброс экрана блокировки не ломает; ничего не упало
   ok(errs.length === 0, 'нет ошибок JS: ' + JSON.stringify(errs));
   console.log(fails ? 'FAILS: ' + fails : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
