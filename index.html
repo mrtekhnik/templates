@@ -347,8 +347,6 @@ body.selmode #toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .gtoggle,.sgtoggle{min-height:var(--grp-h,48px);font-size:var(--grp-fs,16px)}
 .gbtn{height:var(--grp-h,48px)}
 .gcount{font-size:calc(var(--grp-fs,16px)*.8)}
-.uiprev{position:sticky;top:-18px;z-index:3;background:var(--surface);padding:0 0 10px;margin-bottom:6px;border-bottom:1px solid var(--line);pointer-events:none}
-.uiprev .row{margin-top:var(--list-gap,10px)}
 .uirow{margin:12px 0 0}
 .uitop{display:flex;justify-content:space-between;font-size:14px}
 .uirow input[type=range]{width:100%;accent-color:var(--accent);height:32px;margin:0}
@@ -562,7 +560,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-03.4';
+const APP_VERSION = '2026-12-03.5';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -4076,17 +4074,6 @@ function uiSheet() {
   openModal((box, api) => {
     const phone = uiProfileKey() === 'phone';
     const cur = () => uiGet();
-    const mkPreview = () => h('div', { class: 'uiprev', 'aria-hidden': 'true' },
-      h('div', { class: 'gwrap gd0' },
-        h('div', { class: 'ghead' },
-          h('button', { class: 'gtoggle', type: 'button', tabindex: '-1' }, h('span', { class: 'chev', text: '▾' }), h('span', { class: 'gname', text: 'Письма' }), h('span', { class: 'gcount', text: '4' })),
-          h('button', { class: 'gbtn', type: 'button', tabindex: '-1' }, '+'),
-          h('button', { class: 'gbtn', type: 'button', tabindex: '-1' }, '⋯')),
-        h('div', { class: 'row' },
-          h('div', { class: 'card' },
-            h('span', { class: 'ttl', text: 'Приветствие' }),
-            h('span', { class: 'pre', text: 'Здравствуйте, коллеги! Направляю вам материалы к встрече. Если будут вопросы — пишите, отвечу в течение дня. С уважением, Сергей. Это пример длинного текста, чтобы было видно, сколько строк показывает карточка.' })),
-          h('button', { class: 'more', type: 'button', tabindex: '-1' }, '⋯'))));
     const sign = d => (d > 0 ? '+' : '−') + Math.abs(d);
     // Ползунок двигается только за бегунок: нажатие на саму шкалу ничего не меняет. Рядом кнопки «−» и «+» (при удержании повторяют).
     const slider = (label, key, min, max, step, fmt, unit) => {
@@ -4169,7 +4156,6 @@ function uiSheet() {
       ar.addEventListener('change', () => uiPut({ archShow: ar.checked }));
       box.replaceChildren(
         h('h2', { text: 'Оформление и размеры' }),
-        mkPreview(),
         grp('color', 'Тема и цвет',
           h('div', { class: 'uilbl', text: 'Тема' }),
           h('div', { class: 'thm' }, Object.entries(THEME_NAMES).map(([k, n]) =>
