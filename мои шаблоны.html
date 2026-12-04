@@ -563,7 +563,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-04.1';
+const APP_VERSION = '2026-12-04.2';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -5012,20 +5012,20 @@ async function hidDeleteVault() {
 }
 const HID_AUTO_OPTS = [[0, 'Сразу при сворачивании'], [1, 'Через 1 минуту'], [5, 'Через 5 минут'], [15, 'Через 15 минут'], [-1, 'Только вручную']];
 function hidSettingsBlock(api) {
-  const m = readMeta(), off = h('input', { type: 'checkbox' }); off.checked = !!m.hidMenuOff;
-  off.addEventListener('change', () => { const x = readMeta(); x.hidMenuOff = off.checked; writeMeta(x); });
+  const m = readMeta(), off = h('input', { type: 'checkbox' }); off.checked = !m.hidMenuOff;
+  off.addEventListener('change', () => { const x = readMeta(); x.hidMenuOff = !off.checked; writeMeta(x); });
   const cur = hidAutoMin(), btns = [];
   const opts = HID_AUTO_OPTS.map(([v, n]) => { const b = btn(n, () => { const x = readMeta(); x.hidAuto = v; writeMeta(x); btns.forEach(([bb, vv]) => bb.classList.toggle('primary', vv === v)); }, cur === v ? 'primary' : ''); btns.push([b, v]); return b; });
   return [
-    h('label', { class: 'chk' }, off, h('span', { text: 'Не показывать пункт «Показать скрытые» в меню (открывать: Ctrl+Shift+H или долгое нажатие на название приложения)' })),
+    h('label', { class: 'chk' }, off, h('span', { text: 'Показывать пункт «Показать скрытые» в меню (если выключить — открывать по Ctrl+Shift+H или долгим нажатием на название приложения)' })),
     ...[['hidNoPlain', 'Разрешить скрытие без пароля'], ['hidNoVault', 'Разрешить скрытие под пароль']].map(([k, t]) => {
       const c = h('input', { type: 'checkbox' }); c.checked = !m[k];
       c.addEventListener('change', () => { const x = readMeta(); x[k] = !c.checked; writeMeta(x); });
       return h('label', { class: 'chk' }, c, h('span', { text: t }));
     }),
-    ...[['hidNoBar', 'Не показывать плашку «Показано скрытое»'], ['hidNoToast', 'Не показывать уведомления о скрытом']].map(([k, t]) => {
-      const c = h('input', { type: 'checkbox' }); c.checked = !!m[k];
-      c.addEventListener('change', () => { const x = readMeta(); x[k] = c.checked; writeMeta(x); updateHidUi(); });
+    ...[['hidNoBar', 'Показывать плашку «Показано скрытое»'], ['hidNoToast', 'Показывать уведомления о скрытом']].map(([k, t]) => {
+      const c = h('input', { type: 'checkbox' }); c.checked = !m[k];
+      c.addEventListener('change', () => { const x = readMeta(); x[k] = !c.checked; writeMeta(x); updateHidUi(); });
       return h('label', { class: 'chk' }, c, h('span', { text: t }));
     }),
     h('div', { class: 'uilbl', text: 'Скрывать снова' }),
