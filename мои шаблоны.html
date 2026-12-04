@@ -563,7 +563,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-03.8';
+const APP_VERSION = '2026-12-04.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -5018,9 +5018,9 @@ function hidSettingsBlock(api) {
   const opts = HID_AUTO_OPTS.map(([v, n]) => { const b = btn(n, () => { const x = readMeta(); x.hidAuto = v; writeMeta(x); btns.forEach(([bb, vv]) => bb.classList.toggle('primary', vv === v)); }, cur === v ? 'primary' : ''); btns.push([b, v]); return b; });
   return [
     h('label', { class: 'chk' }, off, h('span', { text: 'Не показывать пункт «Показать скрытые» в меню (открывать: Ctrl+Shift+H или долгое нажатие на название приложения)' })),
-    ...[['hidNoPlain', 'Не предлагать «Скрыть без пароля»'], ['hidNoVault', 'Не предлагать «Скрыть под пароль»']].map(([k, t]) => {
-      const c = h('input', { type: 'checkbox' }); c.checked = !!m[k];
-      c.addEventListener('change', () => { const x = readMeta(); x[k] = c.checked; writeMeta(x); });
+    ...[['hidNoPlain', 'Разрешить скрытие без пароля'], ['hidNoVault', 'Разрешить скрытие под пароль']].map(([k, t]) => {
+      const c = h('input', { type: 'checkbox' }); c.checked = !m[k];
+      c.addEventListener('change', () => { const x = readMeta(); x[k] = !c.checked; writeMeta(x); });
       return h('label', { class: 'chk' }, c, h('span', { text: t }));
     }),
     ...[['hidNoBar', 'Не показывать плашку «Показано скрытое»'], ['hidNoToast', 'Не показывать уведомления о скрытом']].map(([k, t]) => {
