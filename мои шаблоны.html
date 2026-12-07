@@ -563,7 +563,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-04.2';
+const APP_VERSION = '2026-12-07.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -1046,19 +1046,52 @@ function updateModalLock() {
   const lock = stack.length > 0 && (uiGet().lockbg || stack.some(m => m.box.classList.contains('editor')));
   DOC.body.classList.toggle('modal-lock', !!lock);
 }
+/* ---------- «Назад» (Android): закрывает верхнее окно, а не выходит из приложения ----------
+   Каждое окно, открытое в ответ на касание, ставит запись в историю; popstate закрывает верхнее окно.
+   Закрытие кнопкой «Отмена»/«Закрыть» (api.close) убирает свою запись через history.back().
+   Операции push/back идут по очереди: back асинхронный, следующий push ждёт его popstate.
+   «Пола» (записи при запуске) нет: во фрейме лаунчера первое «Назад» с главного экрана ведёт к плиткам. */
+const HIST = { ops: [], awaiting: false, popping: false, timer: 0 };
+function histRun() {
+  while (!HIST.awaiting && HIST.ops.length) {
+    const op = HIST.ops.shift();
+    try {
+      if (op === 'push') history.pushState({ tplm: 1 }, '');
+      else {
+        HIST.awaiting = true; history.back();
+        clearTimeout(HIST.timer); HIST.timer = setTimeout(() => { if (HIST.awaiting) { HIST.awaiting = false; histRun(); } }, 800);
+      }
+    } catch (e) { HIST.awaiting = false; }
+  }
+}
+const histTouch = () => { try { return HIST.popping || !navigator.userActivation || navigator.userActivation.isActive; } catch (e) { return true; } };
+window.addEventListener('popstate', () => {
+  if (HIST.awaiting) { HIST.awaiting = false; clearTimeout(HIST.timer); histRun(); return; }
+  let top = null; for (let i = stack.length - 1; i >= 0; i--) if (stack[i].hist) { top = stack[i]; break; }
+  if (!top) return;
+  if (isLocked()) { HIST.ops.push('push'); histRun(); return; }
+  top.popped = true; HIST.popping = true;
+  try { top.dismiss(); } catch (e) {} finally { HIST.popping = false; }
+  if (stack.includes(top)) { top.popped = false; HIST.ops.push('push'); histRun(); }   // окно отказалось закрыться (спросило подтверждение) — запись возвращаем
+});
+try { if (history.state && history.state.tplm) history.replaceState(null, ''); } catch (e) { /* ignore */ }
 function openModal(build, opts) {
   const overlay = h('div', { class: 'overlay' });
   const box = h('div', { class: 'sheet' + (opts && opts.cls ? ' ' + opts.cls : ''), role: 'dialog', 'aria-modal': 'true' });
   overlay.append(box);
   const api = {
     box,
-    close() { overlay.remove(); const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1); updateModalLock(); },
+    close() {
+      overlay.remove(); const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1); updateModalLock();
+      if (api.hist) { api.hist = false; if (!api.popped) { HIST.ops.push('back'); histRun(); } }
+    },
     dismiss() { api.close(); }
   };
   overlay.addEventListener('mousedown', e => { if (e.target === overlay) api.dismiss(); });
   overlay.addEventListener('touchmove', e => { if (e.target === overlay && DOC.body.classList.contains('modal-lock')) e.preventDefault(); }, { passive: false });
   miniUnstrip();
   stack.push(api);
+  if (window.history && history.pushState && histTouch()) { api.hist = true; HIST.ops.push('push'); histRun(); }
   updateModalLock();
   $('#modals').append(overlay);
   build(box, api);
