@@ -563,7 +563,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-07.1';
+const APP_VERSION = '2026-12-07.2';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -967,7 +967,7 @@ function updateRemind() {
   el.hidden = !msg;
   if (!msg) return;
   el.replaceChildren(h('span', { text: msg }),
-    h('button', { class: 'btn primary', type: 'button', onclick() { exportData(); } }, 'Экспорт'),
+    h('button', { class: 'btn primary', type: 'button', onclick() { exportFile(); } }, 'Экспорт'),
     h('button', { class: 'btn', type: 'button', onclick() { const m2 = readMeta(); m2.snoozeUntil = Date.now() + 7 * 864e5; writeMeta(m2); updateRemind(); } }, 'Позже'));
 }
 
@@ -3129,18 +3129,61 @@ function tabsSheet() {
 }
 
 /* ---------- экспорт / импорт ---------- */
-async function exportData() {
-  await HID.q;
-  const data = exportObject(state);
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+// Одна кнопка «Экспорт»: способ записи выбирается по возможностям браузера —
+// «Сохранить как…» (showSaveFilePicker), иначе системное «Поделиться» (canShare с файлами), иначе обычное скачивание.
+async function buildBackupText() { await HID.q; return JSON.stringify(exportObject(state), null, 2); }   // содержимое, версия приложения, дата
+function backupName() {
   const d = new Date(), p = n => String(n).padStart(2, '0');
-  const name = 'shablony-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.json';
+  return 'shablony-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '.json';
+}
+function exportDone(msg) {
+  const m = readMeta(); m.lastExport = Date.now(); m.snoozeUntil = 0; writeMeta(m);
+  toast(msg); updateRemind();
+}
+function exportDownload(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const a = h('a', { href: url, download: name });
   DOC.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  { const m = readMeta(); m.lastExport = Date.now(); m.snoozeUntil = 0; writeMeta(m); }
-  toast('Экспорт готов'); updateRemind();
+}
+const isAbort = e => !!e && (e.name === 'AbortError' || e.code === 20);
+async function exportFile() {
+  const name = backupName();
+  if (typeof window.showSaveFilePicker === 'function') {
+    let handle;
+    try {   // окно «Сохранить как…» открываем первым, пока действует касание; данные собираем после выбора места
+      handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Резервная копия (JSON)', accept: { 'application/json': ['.json'] } }] });
+    } catch (e) {
+      if (isAbort(e)) return;   // закрыл окно — молча, дату не меняем
+      exportDownload(name, await buildBackupText());
+      exportDone('Окно «Сохранить как…» недоступно — файл скачан в «Загрузки»'); return;
+    }
+    try {
+      const text = await buildBackupText();
+      const w = await handle.createWritable(); await w.write(text); await w.close();
+    } catch (e) {
+      const v = await confirmDialog({
+        title: 'Не удалось записать файл',
+        message: 'Причина: ' + ((e && (e.message || e.name)) || 'неизвестная ошибка') + '.\nМожно скачать копию в «Загрузки» вместо выбранного места.',
+        buttons: [{ label: 'Скачать в «Загрузки»', value: 'dl', kind: 'primary' }, { label: 'Закрыть', value: null, kind: 'ghost' }], cancelValue: null });
+      if (v === 'dl') { exportDownload(name, await buildBackupText()); exportDone('Экспорт готов — файл в «Загрузки»'); }
+      return;
+    }
+    exportDone('Экспорт готов — файл сохранён'); return;
+  }
+  const text = await buildBackupText();
+  try {
+    const file = new File([text], name, { type: 'application/json' });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); }
+      catch (e) {
+        if (isAbort(e)) return;
+        exportDownload(name, text); exportDone('«Поделиться» не сработало — файл скачан в «Загрузки»'); return;
+      }
+      exportDone('Файл передан в «Поделиться» — проверьте, что он сохранился'); return;
+    }
+  } catch (e) { /* нет File/canShare — обычное скачивание */ }
+  exportDownload(name, text); exportDone('Экспорт готов — файл в «Загрузки»');
 }
 // Читаемый текстовый файл со всеми шаблонами (для просмотра и печати; для резервной копии используйте обычный экспорт)
 function buildText(tabs) {
@@ -3447,7 +3490,7 @@ function menuSheet() {
         btn('Оформление и размеры…', () => { api.close(); uiSheet(); }),
         lockCfg() ? btn('🔒 Заблокировать сейчас', () => { api.close(); lockNow(); }) : null,
         btn('Корзина' + (state.trash.length ? ' (' + state.trash.length + ')' : ''), () => { api.close(); trashSheet(); }),
-        btn('Экспорт (сохранить копию в файл)', () => { api.close(); exportData(); }, 'primary exp'),
+        btn('Экспорт (сохранить копию в файл)', () => { api.close(); exportFile(); }, 'primary exp'),
         btn('Импорт (загрузить из файла)', () => { api.close(); $('#file').click(); }),
         btn((gh2 ? '▾' : '▸') + ' GitHub: синхронизация и обновление', () => { gh2 = !gh2; draw(); }),
         ...(gh2 ? [

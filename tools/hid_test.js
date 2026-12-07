@@ -1,6 +1,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 420, height: 900 } });
+  await ctx.addInitScript(() => { window.showSaveFilePicker = undefined; });   // экспорт — обычным скачиванием
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('my-templates-v1')) localStorage.setItem('my-templates-v1', JSON.stringify({ active: 't1', trash: [], tabs: [
     { id: 't1', name: 'Работа', groups: [{ id: 'g1', name: 'Письма' }], items: [{ id: 'a1', title: 'Привет', text: 'Здравствуйте', group: 'g1' }, { id: 'a2', title: 'Обычный', text: 'Видимый', group: null }, { id: 'a3', title: 'Тайный', text: 'СЕКРЕТ-ПЛЭЙН', group: null }, { id: 'a4', title: 'Парольный', text: 'СЕКРЕТ-ВАУЛТ', group: null }] },
     { id: 't2', name: 'Дом', groups: [], items: [{ id: 'b1', title: 'Дом1', text: 'дом', group: null }] }] })); } catch (e) {} });
