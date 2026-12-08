@@ -318,6 +318,8 @@ body.selmode #toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .gwrap,.sgroup{border-left:2px solid var(--glt);padding-left:7px}
 .gwrap>.ghead,.sgroup>.sghead{margin-left:-9px;border-left:4px solid var(--gl)}
 .gwrap>.ghead{padding-left:5px}
+/* левый край заголовка прямой: тёмная полоса встаёт ровно на светлую линию группы, без просвета на скруглении */
+.gwrap>.ghead,.sgroup>.sghead{border-radius:0 8px 8px 0}
 /* заголовки групп чуть выше — удобнее попадать пальцем */
 .ghead,.sghead{min-height:48px}
 .ghead{grid-template-columns:1fr 44px 44px}
@@ -471,6 +473,7 @@ body.m-compact .ttl{font-size:14px}
 body.m-compact .pre,body.m-compact .card.notitle .pre{font-size:12px!important;-webkit-line-clamp:2!important}
 body.m-compact .more{border-radius:9px;font-size:18px}
 body.m-compact .ghead,body.m-compact .sghead{min-height:30px;margin-top:2px;grid-template-columns:1fr 30px 30px}
+body.m-compact .gwrap>.ghead,body.m-compact .sgroup>.sghead{margin-top:0}
 body.m-compact .gtoggle{min-height:30px;font-size:13px}
 body.m-compact .gbtn{width:30px;height:30px;border-radius:9px;font-size:16px}
 body.m-large .wrap{padding:0 14px}
@@ -563,7 +566,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-07.2';
+const APP_VERSION = '2026-12-08.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;

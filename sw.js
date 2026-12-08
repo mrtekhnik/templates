@@ -1,5 +1,5 @@
 // Сервис-воркер «Мои шаблоны». ВЕРСИЯ ниже должна совпадать с APP_VERSION в index.html (меняется при каждом выпуске).
-const VERSION = '2026-12-07.2';
+const VERSION = '2026-12-08.1';
 const CACHE = 'shablony-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './help.part', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
