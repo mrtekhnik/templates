@@ -318,8 +318,11 @@ body.selmode #toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .gwrap,.sgroup{border-left:2px solid var(--glt);padding-left:7px}
 .gwrap>.ghead,.sgroup>.sghead{margin-left:-9px;border-left:4px solid var(--gl)}
 .gwrap>.ghead{padding-left:5px}
-/* левый край заголовка прямой: тёмная полоса встаёт ровно на светлую линию группы, без просвета на скруглении */
-.gwrap>.ghead,.sgroup>.sghead{border-radius:0 8px 8px 0}
+/* светлая линия группы повторяет скругление заголовка сверху и снизу и не выглядывает за его края;
+   у раскрытой группы нижний левый угол заголовка прямой — тёмная полоса стыкуется со светлой линией */
+.gwrap,.sgroup{border-radius:8px 0 0 3px}
+.gwrap>.ghead,.sgroup>.sghead{border-radius:8px}
+.gwrap>.ghead:not(:last-child),.sgroup>.sghead:not(:last-child){border-radius:8px 8px 8px 0}
 /* заголовки групп чуть выше — удобнее попадать пальцем */
 .ghead,.sghead{min-height:48px}
 .ghead{grid-template-columns:1fr 44px 44px}
@@ -566,7 +569,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-08.1';
+const APP_VERSION = '2026-12-08.2';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
