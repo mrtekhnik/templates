@@ -498,7 +498,9 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 .uiprev{position:sticky;top:-18px;z-index:3;background:var(--bg);padding:8px 10px 10px;margin:0 0 14px;border:2px dashed var(--accent);border-radius:14px;pointer-events:none}
 .uiprev .row{margin-top:var(--list-gap,10px)}
 .uiprevlbl{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
-.btn.mi{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.btn.mi{display:flex;align-items:center;gap:14px;text-align:left}
+.btn.mi>span:not(.mir){flex:1}
+.btn.mi .mic{display:inline-flex;flex:none;width:22px;height:22px}
 .btn.mi .mir{color:var(--muted);font-weight:600}
 .btn.mi.primary .mir{color:inherit}
 .msep{height:1px;background:var(--line);margin:4px 0}
@@ -576,7 +578,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-23.1';
+const APP_VERSION = '2026-12-23.2';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -3492,8 +3494,29 @@ async function openHelp(id) {
 }
 
 // пункт меню: текст по левому краю, справа — счётчик или «›»
-const mItem = (label, fn, right, kind) => h('button', { class: 'btn mi' + (kind ? ' ' + kind : ''), type: 'button', onclick: fn },
-  h('span', { text: label }), right ? h('span', { class: 'mir', text: right }) : null);
+// одноцветные контурные значки пунктов меню (цвет — текущий цвет текста)
+const MICO = {
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  sel: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+  tabs: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  data: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  sync: '<path d="M21 12a9 9 0 0 1-15.5 6.3L3 16M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M3 21v-5h5"/>',
+  hist: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  disk: '<path d="M22 12H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/><path d="M6 16h.01M10 16h.01"/>',
+  txt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+  up: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'
+};
+const mIcon = k => { const i = h('i', { class: 'mic', 'aria-hidden': 'true' }); i.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (MICO[k] || '') + '</svg>'; return i; };
+const mItem = (ico, label, fn, right, kind) => h('button', { class: 'btn mi' + (kind ? ' ' + kind : ''), type: 'button', onclick: fn },
+  mIcon(ico), h('span', { text: label }), right ? h('span', { class: 'mir', text: right }) : null);
 const mSep = () => h('div', { class: 'msep' });
 const verDate = () => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(APP_VERSION); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
 function menuSheet() {
@@ -3504,18 +3527,18 @@ function menuSheet() {
     const sc = syncCfg(), st = sc ? readSyncSt() : null;
     box.append(h('h2', { text: 'Меню' }),
       h('div', { class: 'btns' },
-        mItem('Настройки', go(uiSheet)),
+        mItem('set', 'Настройки', go(uiSheet)),
         mSep(),
-        curTab() && !state.special ? mItem('Новая группа', go(newGroup)) : null,
-        curTab() ? mItem('Выбрать', go(enterSelect)) : null,
-        mItem('Вкладки', go(tabsSheet)),
-        mItem('Корзина', go(trashSheet), state.trash.length ? String(state.trash.length) : ''),
-        hidOk ? mItem(hidShown() ? 'Скрыть показанное' : 'Показать скрытое', go(hidToggle)) : null,
-        hidOk && hidShown() && hidVaultLocked() ? mItem('Показать под паролем', go(hidRevealVault)) : null,
-        lockCfg() ? mItem('Заблокировать', go(lockNow)) : null,
+        curTab() && !state.special ? mItem('plus', 'Новая группа', go(newGroup)) : null,
+        curTab() ? mItem('sel', 'Выбрать', go(enterSelect)) : null,
+        mItem('tabs', 'Вкладки', go(tabsSheet)),
+        mItem('trash', 'Корзина', go(trashSheet), state.trash.length ? String(state.trash.length) : ''),
+        hidOk ? mItem(hidShown() ? 'eyeoff' : 'eye', hidShown() ? 'Скрыть показанное' : 'Показать скрытое', go(hidToggle)) : null,
+        hidOk && hidShown() && hidVaultLocked() ? mItem('eye', 'Показать под паролем', go(hidRevealVault)) : null,
+        lockCfg() ? mItem('lock', 'Заблокировать', go(lockNow)) : null,
         mSep(),
-        mItem('Данные', go(dataSheet), (storageInfo().pct >= 80 || meta.folderNeedPerm ? '⚠ ' : '') + '›'),
-        mItem('Справка', go(openHelp)),
+        mItem('data', 'Данные', go(dataSheet), (storageInfo().pct >= 80 || meta.folderNeedPerm ? '⚠ ' : '') + '›'),
+        mItem('help', 'Справка', go(openHelp)),
         btn('Закрыть', () => api.close(), 'ghost'),
         h('button', { class: 'btn ghost sm mupd', type: 'button', onclick: go(checkUpdate) }, 'Проверить обновления'),
         h('p', { class: 'tmeta mver', text: 'Версия ' + APP_VERSION + ' от ' + verDate() +
@@ -3530,14 +3553,14 @@ function dataSheet() {
     const go = f => () => { api.close(); f(); };
     box.append(h('h2', { text: 'Данные' }),
       h('div', { class: 'btns' },
-        syncCfg() ? mItem('Синхронизировать', go(syncNow)) : null,
-        mItem('Резервные копии', go(autoSheet), meta.folderNeedPerm ? '⚠' : ''),
-        bk ? mItem('Вернуть как было', go(restoreBackup), fmtDateTime(bk.ts)) : null,
-        mItem('Хранилище', go(storageSheet)),
-        mItem('Экспорт в TXT', go(textExportSheet)),
+        syncCfg() ? mItem('sync', 'Синхронизировать', go(syncNow)) : null,
+        mItem('hist', 'Резервные копии', go(autoSheet), meta.folderNeedPerm ? '⚠' : ''),
+        bk ? mItem('undo', 'Вернуть как было', go(restoreBackup), fmtDateTime(bk.ts)) : null,
+        mItem('disk', 'Хранилище', go(storageSheet)),
+        mItem('txt', 'Экспорт в TXT', go(textExportSheet)),
         mSep(),
-        mItem('Экспорт', go(exportFile), '', 'primary exp'),
-        mItem('Импорт', go(() => $('#file').click())),
+        mItem('up', 'Экспорт', go(exportFile), '', 'primary exp'),
+        mItem('down', 'Импорт', go(() => $('#file').click())),
         btn('Назад', go(menuSheet), 'ghost'),
         h('p', { class: 'tmeta mver', text: storageSummary() +
           '\nПоследний импорт: ' + (meta.lastImport ? fmtDateTime(meta.lastImport.ts) + ' (' + meta.lastImport.mode + (meta.lastImport.file ? ', ' + meta.lastImport.file : '') + ')' : 'не было') })));
