@@ -498,6 +498,13 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 .uiprev{position:sticky;top:-18px;z-index:3;background:var(--bg);padding:8px 10px 10px;margin:0 0 14px;border:2px dashed var(--accent);border-radius:14px;pointer-events:none}
 .uiprev .row{margin-top:var(--list-gap,10px)}
 .uiprevlbl{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.btn.mi{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.btn.mi .mir{color:var(--muted);font-weight:600}
+.btn.mi.primary .mir{color:inherit}
+.msep{height:1px;background:var(--line);margin:4px 0}
+.mupd{min-height:36px;font-size:14px;color:var(--muted)}
+.mver{text-align:center;margin:2px 0 0;white-space:pre-line}
+.mcopy{text-align:center;margin:8px 0 0}
 .help details{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--surface)}
 .help summary{cursor:pointer;padding:12px 14px;font-weight:600;min-height:20px}
 .help details>*:not(summary){margin:0 14px 12px}
@@ -569,7 +576,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-08.3';
+const APP_VERSION = '2026-12-23.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -3114,7 +3121,7 @@ function tabsSheet() {
         return row;
       });
       box.replaceChildren(
-        h('h2', { text: 'Настройки вкладок' }),
+        h('h2', { text: 'Вкладки' }),
         h('div', { class: 'tablist' }, rows.length ? rows : h('p', { class: 'msg', text: 'Вкладок пока нет.' })),
         arch.length ? h('div', { class: 'tablist' },
           h('p', { class: 'msg', style: 'margin:8px 0 0;font-weight:700', text: 'Архив вкладок (' + arch.length + ')' }),
@@ -3237,7 +3244,7 @@ function exportText(scope) {
 }
 function textExportSheet() {
   openModal((box, api) => {
-    box.append(h('h2', { text: 'Экспорт в текстовый файл' }),
+    box.append(h('h2', { text: 'Экспорт в TXT' }),
       h('p', { class: 'msg', text: 'Обычный текст (.txt) для чтения и печати. Это не резервная копия: для неё используйте «Экспорт».' }),
       h('div', { class: 'btns' },
         curTab() ? btn('Только эта вкладка', () => { api.close(); exportText('tab'); }) : null,
@@ -3484,45 +3491,56 @@ async function openHelp(id) {
   });
 }
 
+// пункт меню: текст по левому краю, справа — счётчик или «›»
+const mItem = (label, fn, right, kind) => h('button', { class: 'btn mi' + (kind ? ' ' + kind : ''), type: 'button', onclick: fn },
+  h('span', { text: label }), right ? h('span', { class: 'mir', text: right }) : null);
+const mSep = () => h('div', { class: 'msep' });
+const verDate = () => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(APP_VERSION); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
 function menuSheet() {
-  const bk = readBackup(), meta = readMeta();
-  let more = false, gh2 = false;
+  const meta = readMeta();
   openModal((box, api) => {
-    const draw = () => box.replaceChildren(h('h2', { text: 'Меню' }),
+    const go = f => () => { api.close(); f(); };
+    const hidOk = !hidMenuOff() && hidCanHide();
+    const sc = syncCfg(), st = sc ? readSyncSt() : null;
+    box.append(h('h2', { text: 'Меню' }),
       h('div', { class: 'btns' },
-        curTab() ? btn('Выбрать несколько (массовые действия)', () => { api.close(); enterSelect(); }) : null,
-        curTab() && !state.special ? btn('+ Новая группа в этой вкладке', () => { api.close(); newGroup(); }) : null,
-        btn('Настройки вкладок', () => { api.close(); tabsSheet(); }),
-        btn('Оформление и размеры…', () => { api.close(); uiSheet(); }),
-        lockCfg() ? btn('🔒 Заблокировать сейчас', () => { api.close(); lockNow(); }) : null,
-        btn('Корзина' + (state.trash.length ? ' (' + state.trash.length + ')' : ''), () => { api.close(); trashSheet(); }),
-        btn('Экспорт (сохранить копию в файл)', () => { api.close(); exportFile(); }, 'primary exp'),
-        btn('Импорт (загрузить из файла)', () => { api.close(); $('#file').click(); }),
-        btn((gh2 ? '▾' : '▸') + ' GitHub: синхронизация и обновление', () => { gh2 = !gh2; draw(); }),
-        ...(gh2 ? [
-          syncCfg() ? btn('⟳ Синхронизировать', () => { api.close(); syncNow(); }) : null,
-          btn('Настройка синхронизации…', () => { api.close(); syncSettings(); }),
-          btn('Проверить обновление приложения', () => { api.close(); checkUpdate(); })
-        ] : []),
-        btn(more ? 'Меньше ▴' : 'Ещё… ▾', () => { more = !more; draw(); }),
-        ...(more ? [
-          bk ? btn('Вернуть данные, как были ' + fmtDateTime(bk.ts) + ' (' + bk.reason + ')', () => { api.close(); restoreBackup(); }) : null,
-          btn('Автокопии' + (meta.folderNeedPerm ? ' ⚠ нужен доступ к папке' : '') + '…', () => { api.close(); autoSheet(); }),
-          btn('Подстановки в тексте ({дата}, {?поле})…', () => { api.close(); substSheet(); }),
-          hidMenuOff() || !hidCanHide() ? null : btn(hidShown() ? 'Скрыть показанное' : 'Показать скрытые', () => { api.close(); hidToggle(); }),
-          hidMenuOff() || !hidCanHide() || !hidShown() || !hidVaultLocked() ? null : btn('Показать скрытое под паролем', () => { api.close(); hidRevealVault(); }),
-          btn('Защита входом (пароль, биометрия)…' + (lockCfg() ? ' — включена' : ''), () => { api.close(); lockSheet(); }),
-          btn('Хранилище и счётчик записей…', () => { api.close(); storageSheet(); }),
-          btn('Экспорт в текстовый файл (.txt) — для чтения', () => { api.close(); textExportSheet(); })
-        ] : []),
-        btn('Справка по всем функциям', () => { api.close(); openHelp(); }),
+        mItem('Настройки', go(uiSheet)),
+        mSep(),
+        curTab() && !state.special ? mItem('Новая группа', go(newGroup)) : null,
+        curTab() ? mItem('Выбрать', go(enterSelect)) : null,
+        mItem('Вкладки', go(tabsSheet)),
+        mItem('Корзина', go(trashSheet), state.trash.length ? String(state.trash.length) : ''),
+        hidOk ? mItem(hidShown() ? 'Скрыть показанное' : 'Показать скрытое', go(hidToggle)) : null,
+        hidOk && hidShown() && hidVaultLocked() ? mItem('Показать под паролем', go(hidRevealVault)) : null,
+        lockCfg() ? mItem('Заблокировать', go(lockNow)) : null,
+        mSep(),
+        mItem('Данные', go(dataSheet), (storageInfo().pct >= 80 || meta.folderNeedPerm ? '⚠ ' : '') + '›'),
+        mItem('Справка', go(openHelp)),
         btn('Закрыть', () => api.close(), 'ghost'),
-        h('p', { class: 'tmeta', style: 'text-align:center;margin:4px 0 0;white-space:pre-line',
-          text: storageSummary() + '\nВерсия приложения: ' + APP_VERSION +
-            '\nПоследний экспорт: ' + (meta.lastExport ? fmtDateTime(meta.lastExport) : 'ещё не было') +
-            '\nСинхронизация: ' + (syncCfg() ? (readSyncSt().lastSync ? fmtDateTime(readSyncSt().lastSync) : 'ещё не было') : 'не настроена') +
-            '\nПоследний импорт: ' + (meta.lastImport ? fmtDateTime(meta.lastImport.ts) + ' (' + meta.lastImport.mode + (meta.lastImport.file ? ', ' + meta.lastImport.file : '') + ')' : 'ещё не было') })));
-    draw();
+        h('button', { class: 'btn ghost sm mupd', type: 'button', onclick: go(checkUpdate) }, 'Проверить обновления'),
+        h('p', { class: 'tmeta mver', text: 'Версия ' + APP_VERSION + ' от ' + verDate() +
+          '\nЭкспорт: ' + (meta.lastExport ? fmtDateTime(meta.lastExport) : 'не было') +
+          (sc ? ' · Синхронизация: ' + (st.lastSync ? fmtDateTime(st.lastSync) : 'не было') : '') }),
+        h('p', { class: 'tmeta mcopy', text: '© 2026 Сергей Добычин. Все права защищены.' })));
+  });
+}
+function dataSheet() {
+  const bk = readBackup(), meta = readMeta();
+  openModal((box, api) => {
+    const go = f => () => { api.close(); f(); };
+    box.append(h('h2', { text: 'Данные' }),
+      h('div', { class: 'btns' },
+        syncCfg() ? mItem('Синхронизировать', go(syncNow)) : null,
+        mItem('Резервные копии', go(autoSheet), meta.folderNeedPerm ? '⚠' : ''),
+        bk ? mItem('Вернуть как было', go(restoreBackup), fmtDateTime(bk.ts)) : null,
+        mItem('Хранилище', go(storageSheet)),
+        mItem('Экспорт в TXT', go(textExportSheet)),
+        mSep(),
+        mItem('Экспорт', go(exportFile), '', 'primary exp'),
+        mItem('Импорт', go(() => $('#file').click())),
+        btn('Назад', go(menuSheet), 'ghost'),
+        h('p', { class: 'tmeta mver', text: storageSummary() +
+          '\nПоследний импорт: ' + (meta.lastImport ? fmtDateTime(meta.lastImport.ts) + ' (' + meta.lastImport.mode + (meta.lastImport.file ? ', ' + meta.lastImport.file : '') + ')' : 'не было') })));
   });
 }
 
@@ -3555,7 +3573,7 @@ function storageSheet() {
     const bar = h('div', { style: 'height:10px;border-radius:6px;border:1px solid var(--line);overflow:hidden;margin:6px 0 4px' },
       h('div', { style: 'height:100%;width:' + si.pct + '%;background:var(--accent)' }));
     const note = h('p', { class: 'msg', text: '' });
-    box.append(h('h2', { text: 'Хранилище и счётчик записей' }),
+    box.append(h('h2', { text: 'Хранилище' }),
       h('div', { class: 'uilbl', text: 'Записи' }),
       h('p', { class: 'msg', style: 'margin-bottom:10px', text: 'Шаблонов: ' + c.total + ' (из них в архиве ' + c.arch + ')\nВ корзине: ' + c.trash + '\nВкладок: ' + c.tabs + ', групп: ' + c.groups }),
       h('div', { class: 'uilbl', text: 'Место в хранилище браузера (localStorage)' }),
@@ -3715,7 +3733,7 @@ function autoSheet() {
              m.folderName ? btn('Отключить папку', async () => { fsHandle = null; try { await idbSet('dir', null); } catch (e) {} const x = readMeta(); x.folderName = ''; x.folderNeedPerm = false; writeMeta(x); draw(); }, 'ghost') : null)]
         : [h('p', { class: 'msg', text: 'Сохранение в папку работает только в Chrome на компьютере. На телефоне копии хранятся в браузере, а защитой от потери данных остаётся обычный «Экспорт».' })];
       box.replaceChildren(
-        h('h2', { text: 'Автокопии' }),
+        h('h2', { text: 'Резервные копии' }),
         h('p', { class: 'msg', text: 'Приложение само сохраняет копию базы, когда вы что-то меняете. Копии в браузере исчезнут вместе с данными сайта, если их очистить.' }),
         h('label', { class: 'chk' }, on, h('span', { text: 'Делать автокопии' })),
         h('div', { class: 'uilbl', text: 'Не чаще, чем раз в' }),
@@ -3901,7 +3919,7 @@ function fieldsDialog(fields) {
 // тексты → тексты с подставленными значениями; null — пользователь отменил ввод полей
 async function prepareTexts(texts) {
   if (!substOn()) {
-    if (texts.some(hasSubst)) setTimeout(() => toast('Подстановки выключены: Меню → Ещё… → Подстановки', true), 1400);
+    if (texts.some(hasSubst)) setTimeout(() => toast('Подстановки выключены: Меню → Настройки → Подстановки', true), 1400);
     return texts;
   }
   const fields = collectFields(texts);
@@ -3927,7 +3945,7 @@ function substSheet() {
     const testOut = h('pre', { class: 'pv', style: 'max-height:120px' });
     const upd = () => { testOut.textContent = expandText(testIn.value, {}); };
     testIn.addEventListener('input', upd); upd();
-    box.append(h('h2', { text: 'Подстановки в тексте' }),
+    box.append(h('h2', { text: 'Подстановки' }),
       h('label', { class: 'chk' }, on, h('span', { text: 'Включить подстановки при копировании' })),
       h('p', { class: 'msg', text: 'При копировании шаблона части в фигурных скобках заменяются. Сам шаблон остаётся как написан.' }),
       h('p', { class: 'msg', style: 'margin-bottom:4px', text: 'Автоматически (сейчас). Нажмите на подстановку — она скопируется, останется вставить в шаблон:' }),
@@ -4253,7 +4271,7 @@ function uiSheet() {
       const ar = h('input', { type: 'checkbox' }); ar.checked = u.archShow !== false;
       ar.addEventListener('change', () => uiPut({ archShow: ar.checked }));
       box.replaceChildren(
-        h('h2', { text: 'Оформление и размеры' }),
+        h('h2', { text: 'Настройки' }),
         mkPreview(),
         grp('color', 'Тема и цвет',
           h('div', { class: 'uilbl', text: 'Тема' }),
@@ -4301,6 +4319,14 @@ function uiSheet() {
             h('p', { class: 'msg', text: 'Папки колонками: каждая папка в своей колонке; порядок — по строкам (1-я, 2-я, 3-я рядом, 4-я под 1-й…) или по столбцам (сначала вниз по первой колонке, потом по второй). Сетка карточек: заголовок папки на всю ширину, а карточки внутри неё в несколько столбцов — по строкам (1-я, 2-я рядом, 3-я под 1-й…) или по столбцам (сначала вниз по первому столбцу, потом по второму). Рабочая часть при этом не уже 320 px на колонку. Режим сортировки всегда в одну колонку.' }))
         ]),
         grp('hid', 'Скрытое', ...hidSettingsBlock(api)),
+        grp('lock', 'Защита входом',
+          h('p', { class: 'msg', text: lockCfg() ? 'Включена' : 'Выключена' }),
+          btn('Настроить…', () => { api.close(); lockSheet(); })),
+        grp('sync', 'Синхронизация',
+          h('p', { class: 'msg', text: syncCfg() ? 'Настроена' : 'Не настроена' }),
+          btn('Настроить…', () => { api.close(); syncSettings(); })),
+        grp('subst', 'Подстановки',
+          btn('Настроить…', () => { api.close(); substSheet(); })),
         ...(phone ? [] : [grp('mini', 'Мини-окно поверх всех окон (Ctrl+M)', ...miniBlock(api))]),
         grp('windows', 'Окна просмотра и правки',
           ...(phone ? [] : [slider('Ширина окна', 'pvw', 480, 1800, 20, px, 'px')]),
@@ -4646,7 +4672,7 @@ function syncSettings() {
       try { await syncCheck(cfg); setSyncCfg(cfg); updateSyncUi(); status.textContent = 'Подключено к ' + cfg.repo + ' (приватный) ✓'; token.value = ''; }
       catch (e) { status.textContent = syncErrText(e) + (e.code ? '' : '') + ' Настройка не сохранена.'; }
     }, 'primary');
-    box.append(h('h2', { text: 'Синхронизация через GitHub' }),
+    box.append(h('h2', { text: 'Синхронизация' }),
       h('p', { class: 'msg', text: 'Данные хранятся в вашем приватном репозитории. Отправка и получение — только по кнопке ⟳ в шапке или пунктом меню «Синхронизировать».' }),
       h('label', { class: 'lbl', text: 'Репозиторий' }), repo, h('label', { class: 'lbl', text: 'Токен' }), token, status,
       h('div', { class: 'uilbl', text: 'Напоминать о синхронизации (жёлтая точка на ⟳)' }),
@@ -4928,7 +4954,7 @@ const hidMenuOff = () => !!readMeta().hidMenuOff;
 const hidNoPlain = () => !!readMeta().hidNoPlain, hidNoVault = () => !!readMeta().hidNoVault;
 const hidCanHide = () => !(hidNoPlain() && hidNoVault());
 const hidShown = () => HID.rp || HID.rv;
-const hidHint = () => hidMenuOff() ? 'Показать: Ctrl+Shift+H или долгое нажатие на название приложения' : 'Показать: ⋮ → Ещё… → «Показать скрытые»';
+const hidHint = () => hidMenuOff() ? 'Показать: Ctrl+Shift+H или долгое нажатие на название приложения' : 'Показать: Меню → «Показать скрытое»';
 const hidNoBar = () => !!readMeta().hidNoBar, hidNoToast = () => !!readMeta().hidNoToast;
 const hidNote = m => { if (!hidNoToast()) toast(m); };
 const hidVaultLocked = () => { const b = hidBlob(); return !HID.rv && !!(b && b.ids && b.ids.length); };
@@ -5099,7 +5125,7 @@ function hidSettingsBlock(api) {
   const cur = hidAutoMin(), btns = [];
   const opts = HID_AUTO_OPTS.map(([v, n]) => { const b = btn(n, () => { const x = readMeta(); x.hidAuto = v; writeMeta(x); btns.forEach(([bb, vv]) => bb.classList.toggle('primary', vv === v)); }, cur === v ? 'primary' : ''); btns.push([b, v]); return b; });
   return [
-    h('label', { class: 'chk' }, off, h('span', { text: 'Показывать пункт «Показать скрытые» в меню (если выключить — открывать по Ctrl+Shift+H или долгим нажатием на название приложения)' })),
+    h('label', { class: 'chk' }, off, h('span', { text: 'Показывать пункт «Показать скрытое» в меню (если выключить — открывать по Ctrl+Shift+H или долгим нажатием на название приложения)' })),
     ...[['hidNoPlain', 'Разрешить скрытие без пароля'], ['hidNoVault', 'Разрешить скрытие под пароль']].map(([k, t]) => {
       const c = h('input', { type: 'checkbox' }); c.checked = !m[k];
       c.addEventListener('change', () => { const x = readMeta(); x[k] = !c.checked; writeMeta(x); });
@@ -5113,7 +5139,7 @@ function hidSettingsBlock(api) {
     h('div', { class: 'uilbl', text: 'Скрывать снова' }),
     h('div', { class: 'thm' }, opts),
     h('div', { class: 'btns', style: 'margin-top:10px' },
-      btn(hidShown() ? 'Скрыть показанное' : 'Показать скрытые…', () => { api.close(); hidToggle(); }),
+      btn(hidShown() ? 'Скрыть показанное' : 'Показать скрытое…', () => { api.close(); hidToggle(); }),
       hidBlob() ? btn('Сменить пароль скрытого…', () => { api.close(); hidChangePw(); }) : null,
       hidBlob() ? btn('Забыли пароль — удалить скрытое под паролем…', () => { api.close(); hidDeleteVault(); }, 'danger') : null)
   ];

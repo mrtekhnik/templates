@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(400);
   const has = () => p.evaluate(() => !!JSON.parse(localStorage.getItem('my-templates-v1:lock') || 'null'));
-  await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Защита входом'); await p.waitForTimeout(300);
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await p.evaluate(t => { const d = [...document.querySelectorAll('.sheet details')].find(x => x.querySelector('summary').textContent === t); d.open = true; }, 'Защита входом'); await p.locator('.sheet details', { has: p.locator('summary', { hasText: 'Защита входом' }) }).locator('button', { hasText: 'Настроить…' }).click(); await p.waitForTimeout(300);
   await p.click('text=Задать пароль…'); const pw = p.locator('.sheet input.pwmask');
   await pw.nth(0).fill('abcd'); await pw.nth(1).fill('abcd'); await p.click('.sheet >> text=Сохранить'); await p.waitForTimeout(500);
   await p.screenshot({ path: '/tmp/gm/off.png' });

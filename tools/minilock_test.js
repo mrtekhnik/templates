@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const m = await ctx.newPage(); const errs = []; let f = 0; m.on('pageerror', e => errs.push(e.message));
   const ok = (c, t) => { console.log((c ? 'PASS ' : 'FAIL ') + t); if (!c) f++; };
   await m.goto('http://localhost:8770/index.html'); await m.waitForTimeout(400);
-  await m.click('#menu'); await m.click('text=Ещё…'); await m.click('text=Защита входом'); await m.waitForTimeout(300);
+  await m.click('#menu'); await m.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await m.evaluate(t => { const d = [...document.querySelectorAll('.sheet details')].find(x => x.querySelector('summary').textContent === t); d.open = true; }, 'Защита входом'); await m.locator('.sheet details', { has: m.locator('summary', { hasText: 'Защита входом' }) }).locator('button', { hasText: 'Настроить…' }).click(); await m.waitForTimeout(300);
   await m.click('text=Задать пароль…'); const pw = m.locator('.sheet input.pwmask');
   await pw.nth(0).fill('abcd'); await pw.nth(1).fill('abcd'); await m.click('.sheet >> text=Сохранить'); await m.waitForTimeout(500);
   await m.click('.sheet >> text=Закрыть'); await m.waitForTimeout(200);

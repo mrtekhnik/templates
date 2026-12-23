@@ -29,11 +29,11 @@ const { chromium } = require('playwright');
     ok(url() === '_tiles.html', 'фрейм: после «Закрыть» лишней записи нет — «Назад» ведёт к плиткам');
     await fw(p); await sleep(900);
     const f3 = p.frames().find(x => x !== p.mainFrame());
-    await f3.click('#menu'); await sleep(250); await f3.locator('.sheet button', { hasText: 'Ещё…' }).click(); await sleep(250);
-    await f3.locator('.sheet button', { hasText: 'Подстановки' }).click(); await sleep(500);   // закрыть + открыть другое
-    ok(await f3.locator('.sheet').count() === 1, 'фрейм: окно подстановок открыто');
+    await f3.click('#menu'); await sleep(250);
+    await f3.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await sleep(500);   // закрыть + открыть другое
+    ok(await f3.locator('.sheet').count() === 1, 'фрейм: вложенное «Данные» открыто');
     await bk(p); await sleep(500);
-    ok(await f3.locator('.sheet').count() === 0 && url() === '_host_test.html', 'фрейм: «Назад» закрыло подстановки, приложение на месте');
+    ok(await f3.locator('.sheet').count() === 0 && url() === '_host_test.html', 'фрейм: «Назад» закрыло «Данные», приложение на месте');
     await bk(p); await sleep(600);
     ok(url() === '_tiles.html', 'фрейм: после цепочки окон лишних записей нет');
     // Esc

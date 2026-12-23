@@ -13,11 +13,11 @@ const { chromium } = require('playwright');
     st.trash = [{ id: 'x1', deletedAt: Date.now(), kind: 'item', tabId: t.id, tabName: t.name, groupId: '', groupName: '', item: mk('z1', false) }];
     localStorage.setItem(k, JSON.stringify(st)); });
   await p.reload(); await p.waitForTimeout(500);
-  await p.click('#menu'); await p.waitForTimeout(200);
+  await p.click('#menu'); await p.waitForTimeout(200); await p.locator('.sheet .mi', { hasText: /^Данные/ }).first().click(); await p.waitForTimeout(200);
   let txt = await p.evaluate(() => document.querySelector('.sheet').innerText);
-  ok(/Записей: 3 \(архив 1, корзина 1\)/.test(txt), 'сводка записей в меню: ' + (txt.match(/Записей:[^\n]*/) || [''])[0]);
-  ok(/Хранилище: \d+% /.test(txt), 'сводка места в меню: ' + (txt.match(/Хранилище:[^\n]*/) || [''])[0]);
-  await p.click('text=Ещё…'); await p.click('text=Хранилище и счётчик записей'); await p.waitForTimeout(300);
+  ok(/Записей: 3 \(архив 1, корзина 1\)/.test(txt), 'сводка записей в «Данные»: ' + (txt.match(/Записей:[^\n]*/) || [''])[0]);
+  ok(/Хранилище: \d+% /.test(txt), 'сводка места в «Данные»: ' + (txt.match(/Хранилище:[^\n]*/) || [''])[0]);
+  await p.locator('.sheet .mi', { hasText: /^Хранилище/ }).click(); await p.waitForTimeout(300);
   txt = await p.evaluate(() => document.querySelector('.sheet').innerText);
   ok(/Шаблонов: 3 \(из них в архиве 1\)/.test(txt) && /В корзине: 1/.test(txt), 'окно: записи');
   ok(/Занято на этом адресе/.test(txt) && /Мои шаблоны — база/.test(txt), 'окно: место и список');
@@ -26,9 +26,11 @@ const { chromium } = require('playwright');
   // чужой большой ключ → ⚠
   await p.evaluate(() => { localStorage.setItem('other.app', 'x'.repeat(4.4 * 1024 * 1024)); });
   await p.click('#menu'); await p.waitForTimeout(200);
+  ok(/⚠/.test(await p.locator('.sheet .mi', { hasText: /^Данные/ }).innerText()), 'в меню у «Данные» — ⚠');
+  await p.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await p.waitForTimeout(200);
   txt = await p.evaluate(() => document.querySelector('.sheet').innerText);
   ok(/⚠ мало места/.test(txt), 'предупреждение при ≥80%: ' + (txt.match(/Хранилище:[^\n]*/) || [''])[0]);
-  await p.click('text=Закрыть');
+  await p.click('text=Назад'); await p.click('text=Закрыть');
   // переполнение: добиваем место и пробуем сохранить
   await p.evaluate(() => { let n = 1; try { while (true) { localStorage.setItem('fill' + n, 'y'.repeat(200000)); n++; } } catch (e) {} let m = 0; try { while (true) { localStorage.setItem('fine' + m, 'z'.repeat(20)); m++; } } catch (e) {} });
   await p.click('#add'); await p.fill('textarea.area', 'новый текст при переполнении'); await p.click('text=Сохранить'); await p.waitForTimeout(400);

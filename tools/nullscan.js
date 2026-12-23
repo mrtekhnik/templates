@@ -6,8 +6,8 @@ const { chromium } = require('playwright');
  await p.click('#add'); await p.fill('textarea.area','аа'); await p.click('text=Сохранить'); await p.waitForTimeout(200);
  await p.locator('#list .card').first().click(); await p.waitForTimeout(150);
  await p.click('#menu'); await p.waitForTimeout(150); 
- for (const t of ['Настройки вкладок','Оформление и размеры','Корзина','Меню']) { 
-   try { if (t!=='Меню') { await p.getByText(t, {exact:false}).first().click(); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(150); const open = await p.locator('.sheet').count(); if (!open) { await p.click('#menu'); await p.waitForTimeout(150);} } } catch(e){ console.log('skip', t, e.message.slice(0,60)); } }
+ for (const t of ['Вкладки','Настройки','Корзина','Меню']) { 
+   try { if (t!=='Меню') { await p.locator('.sheet button', { hasText: t }).first().click(); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(150); const open = await p.locator('.sheet').count(); if (!open) { await p.click('#menu'); await p.waitForTimeout(150);} } } catch(e){ console.log('skip', t, e.message.slice(0,60)); } }
  await p.evaluate(()=>document.querySelectorAll('.overlay').forEach(o=>o.remove()));
- await p.click('#menu'); await p.click('text=Ещё…'); for (const t of ['Автокопии','Подстановки в тексте','Хранилище и счётчик','Экспорт в текстовый']) { try { await p.getByText(t,{exact:false}).first().click(); await p.waitForTimeout(250); await p.evaluate(()=>document.querySelectorAll('.overlay').forEach(o=>o.remove())); await p.click('#menu'); await p.click('text=Ещё…'); } catch(e){ console.log('skip', t); } }
+ await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Данные/ }).click(); for (const t of ['Резервные копии','Хранилище','Экспорт в TXT','Назад']) { try { await p.locator('.sheet button', { hasText: t }).first().click(); await p.waitForTimeout(250); await p.evaluate(()=>document.querySelectorAll('.overlay').forEach(o=>o.remove())); await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Данные/ }).click(); } catch(e){ console.log('skip', t); } }
  console.log('NULLARGS:', bad.length, bad.slice(0,6)); await b.close(); })();

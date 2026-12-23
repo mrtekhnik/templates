@@ -41,7 +41,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('my-templates-v1')); s.tabs[0].items.reverse(); localStorage.setItem('my-templates-v1', JSON.stringify(s)); }); await p.reload(); await sleep(600);
   ok(await dot(), 'изменение порядка → точка'); await sync();
   // настройка в окне
-  await p.click('#menu'); await p.getByText('GitHub: синхронизация и обновление').click(); await p.getByText('Настройка синхронизации…').click(); await sleep(200);
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await p.evaluate(t => { const d = [...document.querySelectorAll('.sheet details')].find(x => x.querySelector('summary').textContent === t); d.open = true; }, 'Синхронизация'); await p.locator('.sheet details', { has: p.locator('summary', { hasText: 'Синхронизация' }) }).locator('button', { hasText: 'Настроить…' }).click(); await sleep(200);
   const on = await p.evaluate(() => [...document.querySelectorAll('.sheet .thm .btn')].map(b => b.textContent + (b.classList.contains('primary') ? '*' : '')));
   console.log('  настройки задержки:', on);
   await p.getByText('Через 3 ч', { exact: true }).click(); await sleep(100);

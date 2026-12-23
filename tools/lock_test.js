@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   const locked = () => p.evaluate(() => document.documentElement.classList.contains('locked'));
   ok(!(await locked()), 'без настройки вход не требуется');
   // установка пароля
-  await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Защита входом'); await p.waitForTimeout(300);
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await p.evaluate(t => { const d = [...document.querySelectorAll('.sheet details')].find(x => x.querySelector('summary').textContent === t); d.open = true; }, 'Защита входом'); await p.locator('.sheet details', { has: p.locator('summary', { hasText: 'Защита входом' }) }).locator('button', { hasText: 'Настроить…' }).click(); await p.waitForTimeout(300);
   await p.click('text=Задать пароль…'); await p.waitForTimeout(150);
   const pw = p.locator('.sheet input.pwmask');
   await pw.nth(0).fill('12'); await pw.nth(1).fill('12'); await p.click('.sheet >> text=Сохранить'); await p.waitForTimeout(300);
@@ -60,7 +60,7 @@ const { chromium } = require('playwright');
   await cdp.send('WebAuthn.enable');
   const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   await p.reload(); await p.waitForTimeout(400);
-  await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Защита входом'); await p.waitForTimeout(500);
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await p.evaluate(t => { const d = [...document.querySelectorAll('.sheet details')].find(x => x.querySelector('summary').textContent === t); d.open = true; }, 'Защита входом'); await p.locator('.sheet details', { has: p.locator('summary', { hasText: 'Защита входом' }) }).locator('button', { hasText: 'Настроить…' }).click(); await p.waitForTimeout(500);
   await p.click('text=Включить биометрию'); await p.waitForTimeout(800);
   const c2 = await p.evaluate(() => JSON.parse(localStorage.getItem('my-templates-v1:lock')));
   ok(c2 && c2.cred && !c2.hash, 'биометрия включена без пароля');
@@ -73,7 +73,7 @@ const { chromium } = require('playwright');
   await p.click('text=👆 Разблокировать'); await p.waitForTimeout(800);
   ok(!(await locked()), 'повторная попытка по кнопке открывает');
   // отключение биометрии → защита снята
-  await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Защита входом'); await p.waitForTimeout(400);
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await p.evaluate(t => { const d = [...document.querySelectorAll('.sheet details')].find(x => x.querySelector('summary').textContent === t); d.open = true; }, 'Защита входом'); await p.locator('.sheet details', { has: p.locator('summary', { hasText: 'Защита входом' }) }).locator('button', { hasText: 'Настроить…' }).click(); await p.waitForTimeout(400);
   await p.click('text=Отключить биометрию'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => localStorage.getItem('my-templates-v1:lock') === null), 'без способов входа защита полностью снята');
   ok(errs.length === 0, 'ошибок JS нет ' + JSON.stringify(errs));

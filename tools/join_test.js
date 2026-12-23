@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const pv = () => p.evaluate(() => document.querySelector('.sheet pre.pv').textContent);
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(500);
   for (const t of ['Альфа', 'Бета', 'Гамма']) { await p.click('#add'); await p.fill('textarea.area', t); await p.click('text=Сохранить'); await p.waitForTimeout(150); }
-  await p.click('#menu'); await p.click('text=Выбрать несколько'); await p.waitForTimeout(200);
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Выбрать/ }).first().click(); await p.waitForTimeout(200);
   for (const t of ['Гамма', 'Альфа', 'Бета']) { await p.locator('#list .card', { hasText: t }).first().click(); await p.waitForTimeout(120); }
   await p.click('#selMore'); await p.click('text=Склеить тексты'); await p.waitForSelector('pre.pv');
   ok(await pv() === 'Гамма\n\nАльфа\n\nБета', 'порядок «как выбирали»: ' + JSON.stringify(await pv()));

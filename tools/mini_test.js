@@ -120,7 +120,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   ok(!(await cls('m-strip')), 'при открытом окне в полоску не сворачивается');
   await mw.keyboard.press('Escape'); await mw.waitForTimeout(100);
   // настройки мини-окна
-  await mw.click('#menu'); await mw.click('text=Оформление и размеры'); await openMiniSet(mw);
+  await mw.click('#menu'); await mw.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await openMiniSet(mw);
   ok(await mw.$$eval('details.uigrp:has(> summary:has-text("Мини-окно поверх")) input[type=checkbox]', n => n.length) === 4 && await mw.$$eval('details.uigrp:has(> summary:has-text("Мини-окно поверх")) input[type=checkbox]', n => n.every(x => x.checked)), 'настройки: 4 галочки, все включены');
   const cbs = mw.locator('details.uigrp:has(> summary:has-text("Мини-окно поверх")) input[type=checkbox]');   // порядок: большое, обычное, компактное, полоска
   await cbs.nth(0).uncheck(); await mw.waitForTimeout(100);
@@ -129,7 +129,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   ok(await cls('m-compact'), 'большое отключено: цикл обычное → компактное');
   await mw.click('#miniSize'); await mw.waitForTimeout(100);
   ok(await cls('m-full'), 'большое отключено: цикл компактное → обычное');
-  await mw.click('#menu'); await mw.click('text=Оформление и размеры'); await openMiniSet(mw);
+  await mw.click('#menu'); await mw.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await openMiniSet(mw);
   await cbs.nth(0).check(); await cbs.nth(2).uncheck(); await cbs.nth(1).uncheck(); await mw.waitForTimeout(100);
   ok(await cbs.nth(0).isChecked() && !(await cbs.nth(1).isChecked()), 'нельзя отключить все режимы размера');
   ok(await cls('m-large'), 'текущий режим отключён: переключились на ближайший включённый');
@@ -179,7 +179,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   for (const pg of ctx.pages()) if (pg !== m) await pg.close().catch(() => {});
   await m.waitForTimeout(300); errs.length = 0;
   // справка и настройки
-  await m.click('#menu'); await m.click('text=Оформление и размеры'); await openMiniSet(m);
+  await m.click('#menu'); await m.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await openMiniSet(m);
   const hs = clean(await m.textContent('.sheet'));
   ok(['Ctrl+M', 'Ctrl+Ь', 'Ctrl+↓', 'большое', 'Полоска', 'Chrome'].every(w => hs.includes(w)), 'окно настроек описывает мини-окно');
   await m.keyboard.press('Escape');
@@ -207,7 +207,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
     ok(await n.$eval('#miniBtn', x => x.hidden), 'без поддержки: кнопка скрыта');
     await n.keyboard.press('Control+m'); await n.waitForTimeout(200);
     ok(await n.$$eval('.sheet', x => x.length) === 0, 'без поддержки: Ctrl+M ничего не делает');
-    await n.click('#menu'); await n.click('text=Оформление и размеры'); await openMiniSet(n);
+    await n.click('#menu'); await n.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await openMiniSet(n);
     ok(clean(await n.textContent('.sheet')).includes('недоступно'), 'без поддержки: справка сообщает о недоступности');
   } else console.log('SKIP: этот Chrome сам поддерживает documentPictureInPicture, проверка «без поддержки» пропущена');
   await ctxN.close();

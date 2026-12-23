@@ -27,7 +27,7 @@ const { chromium } = require('playwright');
   ok(!(await p.evaluate(() => document.body.innerText.includes('Часто используемые'))), 'при 0 раздел скрыт');
   await p.evaluate(() => { const k = 'my-templates-v1:ui'; const st = JSON.parse(localStorage.getItem(k)); for (const pk of ['phone','desktop']) st[pk].freqN = 10; localStorage.setItem(k, JSON.stringify(st)); });
   await p.reload(); await p.waitForTimeout(400);
-  await p.click('#menu'); await p.click('text=Оформление и размеры'); await p.waitForTimeout(200);
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await p.waitForTimeout(200);
   await p.click('summary:has-text("Вкладка ★")'); await p.waitForTimeout(150);
   await p.click('.sheet button:has-text("Сбросить счётчики копирований")'); await p.waitForTimeout(200);
   await p.click('.sheet button:text-is("Сбросить")'); await p.waitForTimeout(300);

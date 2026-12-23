@@ -10,7 +10,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForTimeout(500);
   await p.click('#menu'); await p.waitForSelector('.sheet');
-  await p.click('text=Справка по всем функциям'); await p.waitForSelector('.help details');
+  await p.locator('.sheet .mi', { hasText: /^Справка/ }).click(); await p.waitForSelector('.help details');
   const sections = await p.$$eval('.help details', n => n.length);
   ok(sections >= 15, 'справка открылась, разделов: ' + sections);
   ok(await p.$eval('#h-new', n => n.open), 'раздел «Что нового» раскрыт');
@@ -19,18 +19,19 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   await p.click('.help summary >> nth=1'); ok(await p.$eval('.help details:nth-of-type(2)', n => n.open), 'раздел раскрывается по нажатию');
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
   ok(await p.$$eval('.sheet', n => n.length) === 0, 'Esc закрывает справку');
-  // пункты главного меню
+  // пункты главного меню и вложенного «Данные»
+  const grab = () => p.$$eval('.sheet .btns > button', ns => ns.map(n => (n.querySelector('span') || n).textContent));
   await p.click('#menu'); await p.waitForSelector('.sheet');
-  await p.click('text=GitHub: синхронизация'); await p.click('text=Ещё…');
-  const items = (await p.$$eval('.sheet .btns > button', ns => ns.map(n => n.textContent))).map(norm).filter(t => t && !['закрыть', 'меньше', 'ещё', 'справка по всем функциям'].includes(t));
-  const skip = t => t.startsWith('github:') ;
-  const miss = items.filter(t => !skip(t) && !help.includes(t));
-  ok(items.length >= 15, 'пунктов меню найдено: ' + items.length);
+  let items = await grab();
+  await p.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await p.waitForTimeout(200);
+  items = items.concat(await grab()).map(norm).filter(t => t && !['закрыть', 'назад'].includes(t));
+  const miss = items.filter(t => !help.includes(t));
+  ok(items.length >= 12, 'пунктов меню найдено: ' + items.length);
   ok(miss.length === 0, 'все пункты меню описаны в справке' + (miss.length ? ' — нет: ' + JSON.stringify(miss) : ''));
-  ok(help.includes('github: синхронизация и обновление'), 'раздел меню GitHub описан');
+  ok(!items.some(t => t.includes('ещё') || t.includes('github')), 'в меню нет блоков «Ещё…» и «GitHub»');
   await p.keyboard.press('Escape');
   // настройки оформления
-  await p.click('#menu'); await p.click('text=Оформление и размеры'); await p.waitForSelector('.sheet');
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).click(); await p.waitForSelector('.sheet');
   await p.evaluate(() => document.querySelectorAll('.sheet details').forEach(d => d.open = true));
   const labels = (await p.$$eval('.sheet .uilbl, .sheet .uitop > span:first-child, .sheet .chk > span, .sheet summary', ns => ns.map(n => n.textContent))).map(t => norm(t.split(' (')[0])).filter(t => t.length > 2);
   const missL = [...new Set(labels)].filter(t => !help.includes(t));

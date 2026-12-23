@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   p.on('pageerror', e => errs.push(e.message));
   const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) f++; };
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(400);
-  await p.click('#menu'); await p.click('text=Ещё…'); await p.click('text=Подстановки в тексте'); await p.waitForTimeout(300);
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await p.evaluate(t => { const d = [...document.querySelectorAll('.sheet details')].find(x => x.querySelector('summary').textContent === t); d.open = true; }, 'Подстановки'); await p.locator('.sheet details', { has: p.locator('summary', { hasText: 'Подстановки' }) }).locator('button', { hasText: 'Настроить…' }).click(); await p.waitForTimeout(300);
   const out = async t => { await p.fill('.sheet textarea.field', t); await p.waitForTimeout(100); return p.locator('.sheet pre.pv').innerText(); };
   const d = new Date(), p2 = x => String(x).padStart(2, '0');
   const uMonths = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
