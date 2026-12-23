@@ -498,6 +498,9 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 .uiprev{position:sticky;top:-18px;z-index:3;background:var(--bg);padding:8px 10px 10px;margin:0 0 14px;border:2px dashed var(--accent);border-radius:14px;pointer-events:none}
 .uiprev .row{margin-top:var(--list-gap,10px)}
 .uiprevlbl{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.navh{display:flex;align-items:center;gap:6px}
+.navback{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-8px 0 -8px -12px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.navback:hover{background:var(--line)}
 .btn.mi{display:flex;align-items:center;gap:14px;text-align:left}
 .btn.mi>span:not(.mir){flex:1}
 .btn.mi .mic{display:inline-flex;flex:none;width:22px;height:22px}
@@ -578,7 +581,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-23.2';
+const APP_VERSION = '2026-12-23.3';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -1090,13 +1093,22 @@ window.addEventListener('popstate', () => {
   if (stack.includes(top)) { top.popped = false; HIST.ops.push('push'); histRun(); }   // окно отказалось закрыться (спросило подтверждение) — запись возвращаем
 });
 try { if (history.state && history.state.tplm) history.replaceState(null, ''); } catch (e) { /* ignore */ }
+// «‹» в заголовке окна: возврат в окно, из которого его открыли (меню, «Данные», «Настройки»).
+// navFrom(fn) вызывается прямо перед открытием окна; окно забирает ссылку на родителя в openModal.
+let NAV = null, NAV_LAST = null;
+const navFrom = parent => {   // родитель сам открывается со своей стрелкой (цепочка «Хранилище → Данные → Меню»)
+  const top = stack[stack.length - 1], gp = top ? top.nav : (NAV_LAST && Date.now() - NAV_LAST.t < 1500 ? NAV_LAST.nav : null);
+  NAV = { parent: gp ? () => { NAV = { parent: gp, t: Date.now() }; parent(); } : parent, t: Date.now() };
+};
 function openModal(build, opts) {
+  const nav = NAV && Date.now() - NAV.t < 4000 ? NAV.parent : null; NAV = null;
   const overlay = h('div', { class: 'overlay' });
   const box = h('div', { class: 'sheet' + (opts && opts.cls ? ' ' + opts.cls : ''), role: 'dialog', 'aria-modal': 'true' });
   overlay.append(box);
   const api = {
     box,
     close() {
+      NAV_LAST = { nav: api.nav, t: Date.now() };
       overlay.remove(); const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1); updateModalLock();
       if (api.hist) { api.hist = false; if (!api.popped) { HIST.ops.push('back'); histRun(); } }
     },
@@ -1110,6 +1122,18 @@ function openModal(build, opts) {
   updateModalLock();
   $('#modals').append(overlay);
   build(box, api);
+  api.nav = nav;
+  if (nav) {   // стрелка «назад» в заголовке; окна, которые перерисовываются, получают её снова
+    const goBack = () => { api.close(); nav(); };
+    const addArrow = () => {
+      const t = box.querySelector(':scope > h2, :scope > * > h2'); if (!t || t.querySelector('.navback')) return;
+      t.classList.add('navh');
+      const bk = h('button', { class: 'navback', type: 'button', 'aria-label': 'Назад', title: 'Назад', onclick: goBack });
+      bk.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+      t.prepend(bk);
+    };
+    addArrow(); new MutationObserver(addArrow).observe(box, { childList: true, subtree: true });
+  }
   return api;
 }
 addDocListener('keydown', e => {
@@ -3527,18 +3551,18 @@ function menuSheet() {
     const sc = syncCfg(), st = sc ? readSyncSt() : null;
     box.append(h('h2', { text: 'Меню' }),
       h('div', { class: 'btns' },
-        mItem('set', 'Настройки', go(uiSheet)),
+        mItem('set', 'Настройки', go(() => { navFrom(menuSheet); uiSheet(); })),
         mSep(),
         curTab() && !state.special ? mItem('plus', 'Новая группа', go(newGroup)) : null,
         curTab() ? mItem('sel', 'Выбрать', go(enterSelect)) : null,
-        mItem('tabs', 'Вкладки', go(tabsSheet)),
-        mItem('trash', 'Корзина', go(trashSheet), state.trash.length ? String(state.trash.length) : ''),
+        mItem('tabs', 'Вкладки', go(() => { navFrom(menuSheet); tabsSheet(); })),
+        mItem('trash', 'Корзина', go(() => { navFrom(menuSheet); trashSheet(); }), state.trash.length ? String(state.trash.length) : ''),
         hidOk ? mItem(hidShown() ? 'eyeoff' : 'eye', hidShown() ? 'Скрыть показанное' : 'Показать скрытое', go(hidToggle)) : null,
         hidOk && hidShown() && hidVaultLocked() ? mItem('eye', 'Показать под паролем', go(hidRevealVault)) : null,
         lockCfg() ? mItem('lock', 'Заблокировать', go(lockNow)) : null,
         mSep(),
-        mItem('data', 'Данные', go(dataSheet), (storageInfo().pct >= 80 || meta.folderNeedPerm ? '⚠ ' : '') + '›'),
-        mItem('help', 'Справка', go(openHelp)),
+        mItem('data', 'Данные', go(() => { navFrom(menuSheet); dataSheet(); }), (storageInfo().pct >= 80 || meta.folderNeedPerm ? '⚠ ' : '') + '›'),
+        mItem('help', 'Справка', go(() => { navFrom(menuSheet); openHelp(); })),
         btn('Закрыть', () => api.close(), 'ghost'),
         h('button', { class: 'btn ghost sm mupd', type: 'button', onclick: go(checkUpdate) }, 'Проверить обновления'),
         h('p', { class: 'tmeta mver', text: 'Версия ' + APP_VERSION + ' от ' + verDate() +
@@ -3554,14 +3578,14 @@ function dataSheet() {
     box.append(h('h2', { text: 'Данные' }),
       h('div', { class: 'btns' },
         syncCfg() ? mItem('sync', 'Синхронизировать', go(syncNow)) : null,
-        mItem('hist', 'Резервные копии', go(autoSheet), meta.folderNeedPerm ? '⚠' : ''),
+        mItem('hist', 'Резервные копии', go(() => { navFrom(dataSheet); autoSheet(); }), meta.folderNeedPerm ? '⚠' : ''),
         bk ? mItem('undo', 'Вернуть как было', go(restoreBackup), fmtDateTime(bk.ts)) : null,
-        mItem('disk', 'Хранилище', go(storageSheet)),
-        mItem('txt', 'Экспорт в TXT', go(textExportSheet)),
+        mItem('disk', 'Хранилище', go(() => { navFrom(dataSheet); storageSheet(); })),
+        mItem('txt', 'Экспорт в TXT', go(() => { navFrom(dataSheet); textExportSheet(); })),
         mSep(),
         mItem('up', 'Экспорт', go(exportFile), '', 'primary exp'),
         mItem('down', 'Импорт', go(() => $('#file').click())),
-        btn('Назад', go(menuSheet), 'ghost'),
+        btn('Закрыть', () => api.close(), 'ghost'),
         h('p', { class: 'tmeta mver', text: storageSummary() +
           '\nПоследний импорт: ' + (meta.lastImport ? fmtDateTime(meta.lastImport.ts) + ' (' + meta.lastImport.mode + (meta.lastImport.file ? ', ' + meta.lastImport.file : '') + ')' : 'не было') })));
   });
@@ -4344,12 +4368,12 @@ function uiSheet() {
         grp('hid', 'Скрытое', ...hidSettingsBlock(api)),
         grp('lock', 'Защита входом',
           h('p', { class: 'msg', text: lockCfg() ? 'Включена' : 'Выключена' }),
-          btn('Настроить…', () => { api.close(); lockSheet(); })),
+          btn('Настроить…', () => { api.close(); navFrom(uiSheet); lockSheet(); })),
         grp('sync', 'Синхронизация',
           h('p', { class: 'msg', text: syncCfg() ? 'Настроена' : 'Не настроена' }),
-          btn('Настроить…', () => { api.close(); syncSettings(); })),
+          btn('Настроить…', () => { api.close(); navFrom(uiSheet); syncSettings(); })),
         grp('subst', 'Подстановки',
-          btn('Настроить…', () => { api.close(); substSheet(); })),
+          btn('Настроить…', () => { api.close(); navFrom(uiSheet); substSheet(); })),
         ...(phone ? [] : [grp('mini', 'Мини-окно поверх всех окон (Ctrl+M)', ...miniBlock(api))]),
         grp('windows', 'Окна просмотра и правки',
           ...(phone ? [] : [slider('Ширина окна', 'pvw', 480, 1800, 20, px, 'px')]),
