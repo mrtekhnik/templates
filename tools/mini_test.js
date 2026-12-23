@@ -118,13 +118,13 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   await mw.click('#menu'); await mw.waitForSelector('.sheet');
   await mw.click('#miniStrip', { force: true }).catch(() => {}); await mw.waitForTimeout(100);
   ok(!(await cls('m-strip')), 'при открытом окне в полоску не сворачивается');
-  await mw.keyboard.press('Escape'); await mw.waitForTimeout(100);
+  for (let i = 0; i < 4 && await mw.locator('.sheet').count(); i++) { await mw.keyboard.press('Escape'); await mw.waitForTimeout(120); } await mw.waitForTimeout(100);
   // настройки мини-окна
   await mw.click('#menu'); await mw.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await openMiniSet(mw);
   ok(await mw.$$eval('details.uigrp:has(> summary:has-text("Мини-окно поверх")) input[type=checkbox]', n => n.length) === 4 && await mw.$$eval('details.uigrp:has(> summary:has-text("Мини-окно поверх")) input[type=checkbox]', n => n.every(x => x.checked)), 'настройки: 4 галочки, все включены');
   const cbs = mw.locator('details.uigrp:has(> summary:has-text("Мини-окно поверх")) input[type=checkbox]');   // порядок: большое, обычное, компактное, полоска
   await cbs.nth(0).uncheck(); await mw.waitForTimeout(100);
-  await mw.keyboard.press('Escape'); await mw.waitForTimeout(100);
+  for (let i = 0; i < 4 && await mw.locator('.sheet').count(); i++) { await mw.keyboard.press('Escape'); await mw.waitForTimeout(120); } await mw.waitForTimeout(100);
   await mw.click('#miniSize'); await mw.waitForTimeout(100);
   ok(await cls('m-compact'), 'большое отключено: цикл обычное → компактное');
   await mw.click('#miniSize'); await mw.waitForTimeout(100);
@@ -150,7 +150,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   ok(await mw.$eval('.sheet', n => n.textContent.includes('Подробнее в справке')), 'в настройках есть переход к справке');
   await mw.click('text=Подробнее в справке'); await mw.waitForSelector('.help');
   ok(await mw.$eval('#h-mini', n => n.open), 'справка открылась на разделе про мини-окно');
-  await mw.keyboard.press('Escape'); await mw.waitForTimeout(100);
+  for (let i = 0; i < 4 && await mw.locator('.sheet').count(); i++) { await mw.keyboard.press('Escape'); await mw.waitForTimeout(120); } await mw.waitForTimeout(100);
   // свой размер сохранился между сессиями окна
   await inp.count().catch(() => 0);
   // Ctrl+M в мини-окне — вернуть
@@ -182,7 +182,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   await m.click('#menu'); await m.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await openMiniSet(m);
   const hs = clean(await m.textContent('.sheet'));
   ok(['Ctrl+M', 'Ctrl+Ь', 'Ctrl+↓', 'большое', 'Полоска', 'Chrome'].every(w => hs.includes(w)), 'окно настроек описывает мини-окно');
-  await m.keyboard.press('Escape');
+  for (let i = 0; i < 4 && await m.locator('.sheet').count(); i++) { await m.keyboard.press('Escape'); await m.waitForTimeout(120); }
   await ctx.close();
 
   /* ---- 2. ошибка при открытии ---- */

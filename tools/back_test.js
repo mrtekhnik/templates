@@ -33,7 +33,16 @@ const { chromium } = require('playwright');
     await f3.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await sleep(500);   // закрыть + открыть другое
     ok(await f3.locator('.sheet').count() === 1, 'фрейм: вложенное «Данные» открыто');
     await bk(p); await sleep(500);
-    ok(await f3.locator('.sheet').count() === 0 && url() === '_host_test.html', 'фрейм: «Назад» закрыло «Данные», приложение на месте');
+    ok(await f3.locator('.sheet').count() === 1 && (await f3.locator('.sheet h2').innerText()).includes('Меню') && url() === '_host_test.html', 'фрейм: «Назад» из «Данные» вернуло в меню');
+    await bk(p); await sleep(500);
+    ok(await f3.locator('.sheet').count() === 0 && url() === '_host_test.html', 'фрейм: следующее «Назад» закрыло меню, приложение на месте');
+    // Esc — тоже на шаг назад, нажатие «Закрыть» — всё
+    await f3.click('#menu'); await sleep(250); await f3.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await sleep(400);
+    await f3.press('body', 'Escape'); await sleep(400);
+    ok((await f3.locator('.sheet h2').innerText().catch(() => '')).includes('Меню'), 'фрейм: Esc из «Данные» — в меню');
+    await f3.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await sleep(400);
+    await f3.locator('.sheet button', { hasText: 'Закрыть' }).click(); await sleep(500);
+    ok(await f3.locator('.sheet').count() === 0, 'фрейм: «Закрыть» закрыло всё');
     await bk(p); await sleep(600);
     ok(url() === '_tiles.html', 'фрейм: после цепочки окон лишних записей нет');
     // Esc

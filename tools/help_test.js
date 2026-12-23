@@ -17,8 +17,10 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   const help = norm(await p.$eval('.help', n => n.textContent));
   await p.evaluate(() => document.querySelectorAll('.help details').forEach(d => d.open = false));
   await p.click('.help summary >> nth=1'); ok(await p.$eval('.help details:nth-of-type(2)', n => n.open), 'раздел раскрывается по нажатию');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
-  ok(await p.$$eval('.sheet', n => n.length) === 0, 'Esc закрывает справку');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  ok((await p.$$eval('.sheet h2', n => n.map(x => x.textContent).join('|'))).includes('Меню'), 'Esc из справки — назад в меню');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  ok(await p.$$eval('.sheet', n => n.length) === 0, 'второй Esc закрывает меню');
   // пункты главного меню и вложенного «Данные»
   const grab = () => p.$$eval('.sheet .btns > button', ns => ns.map(n => (n.querySelector('span') || n).textContent));
   await p.click('#menu'); await p.waitForSelector('.sheet');
@@ -29,7 +31,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   ok(items.length >= 12, 'пунктов меню найдено: ' + items.length);
   ok(miss.length === 0, 'все пункты меню описаны в справке' + (miss.length ? ' — нет: ' + JSON.stringify(miss) : ''));
   ok(!items.some(t => t.includes('ещё') || t.includes('github')), 'в меню нет блоков «Ещё…» и «GitHub»');
-  await p.keyboard.press('Escape');
+  for (let i = 0; i < 4 && await p.locator('.sheet').count(); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
   // настройки оформления
   await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).click(); await p.waitForSelector('.sheet');
   await p.evaluate(() => document.querySelectorAll('.sheet details').forEach(d => d.open = true));
@@ -37,7 +39,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   const missL = [...new Set(labels)].filter(t => !help.includes(t));
   ok(labels.length >= 15, 'подписей настроек найдено: ' + labels.length);
   ok(missL.length === 0, 'все подписи настроек описаны в справке' + (missL.length ? ' — нет: ' + JSON.stringify(missL) : ''));
-  await p.keyboard.press('Escape');
+  for (let i = 0; i < 4 && await p.locator('.sheet').count(); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
   // без сети справка берётся из кэша (проверяется отдельно heal/offline тестом); здесь — файл доступен
   const r = await p.evaluate(async () => (await fetch('help.part')).status);
   ok(r === 200, 'help.part доступен');

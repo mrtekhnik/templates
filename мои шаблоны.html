@@ -581,7 +581,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-23.3';
+const APP_VERSION = '2026-12-23.4';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -1089,7 +1089,7 @@ window.addEventListener('popstate', () => {
   if (!top) return;
   if (isLocked()) { HIST.ops.push('push'); histRun(); return; }
   top.popped = true; HIST.popping = true;
-  try { top.dismiss(); } catch (e) {} finally { HIST.popping = false; }
+  try { if (top.stepBack) top.stepBack(); else top.dismiss(); } catch (e) {} finally { HIST.popping = false; }
   if (stack.includes(top)) { top.popped = false; HIST.ops.push('push'); histRun(); }   // окно отказалось закрыться (спросило подтверждение) — запись возвращаем
 });
 try { if (history.state && history.state.tplm) history.replaceState(null, ''); } catch (e) { /* ignore */ }
@@ -1125,6 +1125,7 @@ function openModal(build, opts) {
   api.nav = nav;
   if (nav) {   // стрелка «назад» в заголовке; окна, которые перерисовываются, получают её снова
     const goBack = () => { api.close(); nav(); };
+    api.stepBack = goBack;   // Esc и системная «Назад» — на шаг назад; нажатие мимо окна и «Закрыть» — закрыть всё
     const addArrow = () => {
       const t = box.querySelector(':scope > h2, :scope > * > h2'); if (!t || t.querySelector('.navback')) return;
       t.classList.add('navh');
@@ -1137,7 +1138,7 @@ function openModal(build, opts) {
   return api;
 }
 addDocListener('keydown', e => {
-  if (e.key === 'Escape' && stack.length) stack[stack.length - 1].dismiss();
+  if (e.key === 'Escape' && stack.length) { const t = stack[stack.length - 1]; if (t.stepBack) t.stepBack(); else t.dismiss(); }
 });
 
 const btn = (label, fn, kind, disabled) =>

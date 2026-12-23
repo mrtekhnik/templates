@@ -18,14 +18,14 @@ const { chromium } = require('playwright');
   ok(!(await mw.evaluate(() => document.documentElement.classList.contains('locked'))), 'основное окно свернуто, мини-окно в работе — не блокируется');
   await m.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); });
   // блокировка из меню в мини-окне
-  await mw.click('#menu'); await mw.click('text=Заблокировать сейчас'); await mw.waitForTimeout(200);
+  await mw.click('#menu'); await mw.locator('.sheet .mi', { hasText: /^Заблокировать/ }).click(); await mw.waitForTimeout(200);
   ok(await mw.evaluate(() => document.documentElement.classList.contains('locked')), 'блокировка действует в мини-окне');
   ok(await mw.$eval('#lockscreen input.pwmask', n => n.offsetParent !== null), 'экран пароля показан в мини-окне');
   ok(await mw.$eval('#list', n => getComputedStyle(n).display) === 'none' || await mw.$eval('main', n => getComputedStyle(n).display) === 'none', 'заготовки скрыты');
   await mw.fill('#lockscreen input.pwmask', 'abcd'); await mw.press('#lockscreen input.pwmask', 'Enter'); await mw.waitForTimeout(600);
   ok(!(await mw.evaluate(() => document.documentElement.classList.contains('locked'))), 'пароль в мини-окне снимает блокировку');
   // блокировка во время мини-окна, закрытие — основное окно остаётся заблокированным
-  await mw.click('#menu'); await mw.click('text=Заблокировать сейчас'); await mw.waitForTimeout(200);
+  await mw.click('#menu'); await mw.locator('.sheet .mi', { hasText: /^Заблокировать/ }).click(); await mw.waitForTimeout(200);
   await mw.close(); await m.waitForTimeout(400);
   ok(await m.evaluate(() => document.documentElement.classList.contains('locked')), 'закрыли мини-окно при блокировке — основное окно заблокировано');
   ok(await m.$eval('#lockscreen input.pwmask', n => n.offsetParent !== null), 'экран пароля показан в основном окне');

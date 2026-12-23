@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
   await p.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await p.waitForTimeout(200);
   txt = await p.evaluate(() => document.querySelector('.sheet').innerText);
   ok(/⚠ мало места/.test(txt), 'предупреждение при ≥80%: ' + (txt.match(/Хранилище:[^\n]*/) || [''])[0]);
-  await p.click('text=Назад'); await p.click('text=Закрыть');
+  await p.locator('.sheet button', { hasText: 'Закрыть' }).last().click();
   // переполнение: добиваем место и пробуем сохранить
   await p.evaluate(() => { let n = 1; try { while (true) { localStorage.setItem('fill' + n, 'y'.repeat(200000)); n++; } } catch (e) {} let m = 0; try { while (true) { localStorage.setItem('fine' + m, 'z'.repeat(20)); m++; } } catch (e) {} });
   await p.click('#add'); await p.fill('textarea.area', 'новый текст при переполнении'); await p.click('text=Сохранить'); await p.waitForTimeout(400);
