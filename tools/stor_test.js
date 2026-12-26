@@ -14,21 +14,21 @@ const { chromium } = require('playwright');
     localStorage.setItem(k, JSON.stringify(st)); });
   await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu'); await p.waitForTimeout(200); await p.locator('.sheet .mi', { hasText: /^Данные/ }).first().click(); await p.waitForTimeout(200);
-  let txt = await p.evaluate(() => document.querySelector('.sheet').innerText);
+  let txt = await p.evaluate(() => [...document.querySelectorAll('.sheet')].pop().innerText);
   ok(/Записей: 3 \(архив 1, корзина 1\)/.test(txt), 'сводка записей в «Данные»: ' + (txt.match(/Записей:[^\n]*/) || [''])[0]);
   ok(/Хранилище: \d+% /.test(txt), 'сводка места в «Данные»: ' + (txt.match(/Хранилище:[^\n]*/) || [''])[0]);
   await p.locator('.sheet .mi', { hasText: /^Хранилище/ }).click(); await p.waitForTimeout(300);
-  txt = await p.evaluate(() => document.querySelector('.sheet').innerText);
+  txt = await p.evaluate(() => [...document.querySelectorAll('.sheet')].pop().innerText);
   ok(/Шаблонов: 3 \(из них в архиве 1\)/.test(txt) && /В корзине: 1/.test(txt), 'окно: записи');
   ok(/Занято на этом адресе/.test(txt) && /Мои шаблоны — база/.test(txt), 'окно: место и список');
   await p.screenshot({ path: '/tmp/gm/stor1.png' });
-  await p.click('text=Закрыть');
+  await p.locator('.sheet:visible button', { hasText: 'Закрыть' }).last().click();
   // чужой большой ключ → ⚠
   await p.evaluate(() => { localStorage.setItem('other.app', 'x'.repeat(4.4 * 1024 * 1024)); });
   await p.click('#menu'); await p.waitForTimeout(200);
   ok(/⚠/.test(await p.locator('.sheet .mi', { hasText: /^Данные/ }).innerText()), 'в меню у «Данные» — ⚠');
   await p.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await p.waitForTimeout(200);
-  txt = await p.evaluate(() => document.querySelector('.sheet').innerText);
+  txt = await p.evaluate(() => [...document.querySelectorAll('.sheet')].pop().innerText);
   ok(/⚠ мало места/.test(txt), 'предупреждение при ≥80%: ' + (txt.match(/Хранилище:[^\n]*/) || [''])[0]);
   await p.locator('.sheet button', { hasText: 'Закрыть' }).last().click();
   // переполнение: добиваем место и пробуем сохранить

@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   await m.click('#menu'); await m.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await m.evaluate(t => { const d = [...document.querySelectorAll('.sheet details')].find(x => x.querySelector('summary').textContent === t); d.open = true; }, 'Защита входом'); await m.locator('.sheet details', { has: m.locator('summary', { hasText: 'Защита входом' }) }).locator('button', { hasText: 'Настроить…' }).click(); await m.waitForTimeout(300);
   await m.click('text=Задать пароль…'); const pw = m.locator('.sheet input.pwmask');
   await pw.nth(0).fill('abcd'); await pw.nth(1).fill('abcd'); await m.click('.sheet >> text=Сохранить'); await m.waitForTimeout(500);
-  await m.click('.sheet >> text=Закрыть'); await m.waitForTimeout(200);
+  await m.locator('.sheet:visible button', { hasText: 'Закрыть' }).last().click(); await m.waitForTimeout(200);
   const [mw] = await Promise.all([m.waitForEvent('popup'), m.click('#miniBtn')]);
   mw.on('pageerror', e => errs.push('mini: ' + e.message));
   await mw.waitForSelector('#list'); await mw.setViewportSize({ width: 380, height: 640 });

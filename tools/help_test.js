@@ -9,7 +9,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForTimeout(500);
-  await p.click('#menu'); await p.waitForSelector('.sheet');
+  await p.click('#menu'); await p.locator('.sheet:visible').first().waitFor();
   await p.locator('.sheet .mi', { hasText: /^Справка/ }).click(); await p.waitForSelector('.help details');
   const sections = await p.$$eval('.help details', n => n.length);
   ok(sections >= 15, 'справка открылась, разделов: ' + sections);
@@ -23,7 +23,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   ok(await p.$$eval('.sheet', n => n.length) === 0, 'второй Esc закрывает меню');
   // пункты главного меню и вложенного «Данные»
   const grab = () => p.$$eval('.sheet .btns > button', ns => ns.map(n => (n.querySelector('span') || n).textContent));
-  await p.click('#menu'); await p.waitForSelector('.sheet');
+  await p.click('#menu'); await p.locator('.sheet:visible').first().waitFor();
   let items = await grab();
   await p.locator('.sheet .mi', { hasText: /^Данные/ }).click(); await p.waitForTimeout(200);
   items = items.concat(await grab()).map(norm).filter(t => t && !['закрыть', 'назад'].includes(t));
@@ -33,7 +33,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html';
   ok(!items.some(t => t.includes('ещё') || t.includes('github')), 'в меню нет блоков «Ещё…» и «GitHub»');
   for (let i = 0; i < 4 && await p.locator('.sheet').count(); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
   // настройки оформления
-  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).click(); await p.waitForSelector('.sheet');
+  await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Настройки/ }).click(); await p.locator('.sheet:visible').first().waitFor();
   await p.evaluate(() => document.querySelectorAll('.sheet details').forEach(d => d.open = true));
   const labels = (await p.$$eval('.sheet .uilbl, .sheet .uitop > span:first-child, .sheet .chk > span, .sheet summary', ns => ns.map(n => n.textContent))).map(t => norm(t.split(' (')[0])).filter(t => t.length > 2);
   const missL = [...new Set(labels)].filter(t => !help.includes(t));

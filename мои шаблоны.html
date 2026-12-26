@@ -581,7 +581,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-23.4';
+const APP_VERSION = '2026-12-26.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -1064,10 +1064,14 @@ function updateModalLock() {
   const lock = stack.length > 0 && (uiGet().lockbg || stack.some(m => m.box.classList.contains('editor')));
   DOC.body.classList.toggle('modal-lock', !!lock);
 }
-/* ---------- «Назад» (Android): закрывает верхнее окно, а не выходит из приложения ----------
-   Каждое окно, открытое в ответ на касание, ставит запись в историю; popstate закрывает верхнее окно.
-   Закрытие кнопкой «Отмена»/«Закрыть» (api.close) убирает свою запись через history.back().
-   Операции push/back идут по очереди: back асинхронный, следующий push ждёт его popstate.
+/* ---------- «Назад» (Android) и история ----------
+   Каждое окно, открытое в ответ на касание, ставит СВОЮ запись в историю.
+   Вложенное окно (из меню, «Данных», «Настроек») — новая запись поверх записи родителя; родитель прячется, но остаётся.
+   «Назад»/Esc/«‹» снимают только запись вложенного окна, родитель показывается на своей старой записи — без pushState.
+   «Закрыть»/«Готово»/мимо окна — закрыть всю цепочку: history.go(-глубина).
+   ВАЖНО: никогда не вызывать pushState в ответ на «Назад» (в обработчике popstate и сразу после него) —
+   Chrome на Android считает это ловушкой и следующей «Назад» закрывает приложение (и лаунчер).
+   Если окно не закрылось по «Назад» (спросило подтверждение), его запись ставится заново только при следующем касании.
    «Пола» (записи при запуске) нет: во фрейме лаунчера первое «Назад» с главного экрана ведёт к плиткам. */
 const HIST = { ops: [], awaiting: false, popping: false, timer: 0 };
 function histRun() {
@@ -1076,41 +1080,70 @@ function histRun() {
     try {
       if (op === 'push') history.pushState({ tplm: 1 }, '');
       else {
-        HIST.awaiting = true; history.back();
+        HIST.awaiting = true; history.go(-(op.go || 1));
         clearTimeout(HIST.timer); HIST.timer = setTimeout(() => { if (HIST.awaiting) { HIST.awaiting = false; histRun(); } }, 800);
       }
     } catch (e) { HIST.awaiting = false; }
   }
 }
-const histTouch = () => { try { return HIST.popping || !navigator.userActivation || navigator.userActivation.isActive; } catch (e) { return true; } };
+const histTouch = () => { if (HIST.popping) return false; try { return !navigator.userActivation || navigator.userActivation.isActive; } catch (e) { return true; } };
 window.addEventListener('popstate', () => {
   if (HIST.awaiting) { HIST.awaiting = false; clearTimeout(HIST.timer); histRun(); return; }
-  let top = null; for (let i = stack.length - 1; i >= 0; i--) if (stack[i].hist) { top = stack[i]; break; }
-  if (!top) return;
-  if (isLocked()) { HIST.ops.push('push'); histRun(); return; }
-  top.popped = true; HIST.popping = true;
-  try { if (top.stepBack) top.stepBack(); else top.dismiss(); } catch (e) {} finally { HIST.popping = false; }
-  if (stack.includes(top)) { top.popped = false; HIST.ops.push('push'); histRun(); }   // окно отказалось закрыться (спросило подтверждение) — запись возвращаем
+  let ix = -1; for (let i = stack.length - 1; i >= 0; i--) { const m = stack[i]; if (m.guardLive || (m.hist && !m.popped)) { ix = i; break; } }
+  if (ix < 0) return;
+  const top = stack[ix], above = stack.slice(ix + 1);   // окна без своей записи поверх (вопрос, открытый по «Назад»)
+  const consume = () => { if (top.guardLive) { top.guardLive = false; top.reguard = true; } else { top.popped = true; top.hist = false; top.repush = true; } };
+  HIST.popping = true;
+  try {
+    if (isLocked()) { consume(); return; }
+    if (above.length) { above.reverse().forEach(m => { try { m.dismiss(); } catch (e) {} }); consume(); return; }
+    if (top.guardLive) {   // запасная запись окна правки: спросить, что делать с изменениями; своя запись окна остаётся
+      top.guardLive = false; top.dismiss();
+      if (stack.includes(top)) top.reguard = true;
+      return;
+    }
+    top.popped = true;
+    if (top.stepBack) top.stepBack(); else top.dismiss();
+    if (stack.includes(top)) { top.hist = false; top.repush = true; }   // окно осталось — запись вернём при следующем касании
+  } catch (e) { /* ignore */ } finally { HIST.popping = false; }
 });
+// записи для окон, оставшихся после «Назад», — только в ответ на касание или клавишу, не на «Назад»
+['pointerup', 'keydown'].forEach(ev => window.addEventListener(ev, () => {
+  if (HIST.popping) return;
+  stack.forEach(m => {
+    if (m.repush) { m.repush = false; m.popped = false; m.hist = true; HIST.ops.push('push'); }
+    if (m.reguard && m.hist && !m.popped) { m.reguard = false; m.guardLive = true; HIST.ops.push('push'); }
+  });
+  histRun();
+}, true));
 try { if (history.state && history.state.tplm) history.replaceState(null, ''); } catch (e) { /* ignore */ }
-// «‹» в заголовке окна: возврат в окно, из которого его открыли (меню, «Данные», «Настройки»).
-// navFrom(fn) вызывается прямо перед открытием окна; окно забирает ссылку на родителя в openModal.
-let NAV = null, NAV_LAST = null;
-const navFrom = parent => {   // родитель сам открывается со своей стрелкой (цепочка «Хранилище → Данные → Меню»)
-  const top = stack[stack.length - 1], gp = top ? top.nav : (NAV_LAST && Date.now() - NAV_LAST.t < 1500 ? NAV_LAST.nav : null);
-  NAV = { parent: gp ? () => { NAV = { parent: gp, t: Date.now() }; parent(); } : parent, t: Date.now() };
-};
+// Вложенное окно: openSub(родительское api, функция родителя, функция окна).
+// Родитель прячется со своей записью; вложенное окно получает «‹» в заголовке.
+let NAV = null;
+function openSub(papi, parentFn, fn) {
+  papi.hide();
+  NAV = { fn: parentFn, papi, t: Date.now() };
+  fn();
+}
 function openModal(build, opts) {
-  const nav = NAV && Date.now() - NAV.t < 4000 ? NAV.parent : null; NAV = null;
+  const N = NAV && Date.now() - NAV.t < 4000 ? NAV : null; NAV = null;
+  const nav = N && N.fn && N.papi ? { fn: N.fn, papi: N.papi } : null;
   const overlay = h('div', { class: 'overlay' });
   const box = h('div', { class: 'sheet' + (opts && opts.cls ? ' ' + opts.cls : ''), role: 'dialog', 'aria-modal': 'true' });
   overlay.append(box);
+  // убрать окно без операций с историей; true — у окна была своя живая запись
+  const raw = () => {
+    overlay.remove(); const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1); updateModalLock();
+    const n = (api.hist && !api.popped ? 1 : 0) + (api.guardLive ? 1 : 0);
+    api.hist = false; api.guardLive = false; api.repush = false; api.reguard = false; return n;
+  };
   const api = {
-    box,
-    close() {
-      NAV_LAST = { nav: api.nav, t: Date.now() };
-      overlay.remove(); const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1); updateModalLock();
-      if (api.hist) { api.hist = false; if (!api.popped) { HIST.ops.push('back'); histRun(); } }
+    box, nav, raw,
+    hide() { overlay.style.display = 'none'; },
+    close() {   // закрыть окно и всю цепочку родителей: history.go(-глубина)
+      let n = raw();
+      for (let p = nav && nav.papi; p && stack.includes(p); p = p.nav && p.nav.papi) n += p.raw();
+      if (n) { HIST.ops.push(n === 1 ? 'back' : { go: n }); histRun(); }
     },
     dismiss() { api.close(); }
   };
@@ -1118,14 +1151,24 @@ function openModal(build, opts) {
   overlay.addEventListener('touchmove', e => { if (e.target === overlay && DOC.body.classList.contains('modal-lock')) e.preventDefault(); }, { passive: false });
   miniUnstrip();
   stack.push(api);
-  if (window.history && history.pushState && histTouch()) { api.hist = true; HIST.ops.push('push'); histRun(); }
+  if (N && N.adopt) api.hist = true;   // родитель вернулся на свою старую запись — новой не ставим
+  else if (window.history && history.pushState && histTouch()) {
+    api.hist = true; HIST.ops.push('push');
+    if (opts && opts.guard) { api.guardLive = true; HIST.ops.push('push'); }   // запасная запись: «Назад» сначала спрашивает
+    histRun();
+  }
   updateModalLock();
   $('#modals').append(overlay);
   build(box, api);
-  api.nav = nav;
-  if (nav) {   // стрелка «назад» в заголовке; окна, которые перерисовываются, получают её снова
-    const goBack = () => { api.close(); nav(); };
-    api.stepBack = goBack;   // Esc и системная «Назад» — на шаг назад; нажатие мимо окна и «Закрыть» — закрыть всё
+  if (nav) {   // «‹» в заголовке; Esc и системная «Назад» — то же; «Закрыть»/мимо окна — закрыть всё
+    const goBack = () => {
+      const n = raw(); if (n) { HIST.ops.push(n === 1 ? 'back' : { go: n }); histRun(); }   // снять только свои записи (после «Назад» их уже нет)
+      const p = nav.papi, adopt = !!p.hist && !p.popped;
+      p.raw();                                            // родитель остаётся на своей записи
+      NAV = { fn: p.nav && p.nav.fn, papi: p.nav && p.nav.papi, adopt, t: Date.now() };
+      nav.fn();                                           // перерисовать родителя свежим
+    };
+    api.stepBack = goBack;
     const addArrow = () => {
       const t = box.querySelector(':scope > h2, :scope > * > h2'); if (!t || t.querySelector('.navback')) return;
       t.classList.add('navh');
@@ -1400,7 +1443,7 @@ function openEditor(heading, base, tab, onSave) {
         btn('Сохранить', doSave, 'primary')));
     // у существующего шаблона курсор в тексте; у нового — по настройке («Оформление и размеры» → «Новый шаблон»)
     setTimeout(() => { const nf = uiGet().newFocus; (base.id ? x : (nf === 'title' ? t : x)).focus(); }, 30);
-  }, { cls: 'editor wide' });
+  }, { cls: 'editor wide', guard: true });
 }
 
 /* ---------- порядок ---------- */
@@ -3552,18 +3595,18 @@ function menuSheet() {
     const sc = syncCfg(), st = sc ? readSyncSt() : null;
     box.append(h('h2', { text: 'Меню' }),
       h('div', { class: 'btns' },
-        mItem('set', 'Настройки', go(() => { navFrom(menuSheet); uiSheet(); })),
+        mItem('set', 'Настройки', () => openSub(api, menuSheet, uiSheet)),
         mSep(),
         curTab() && !state.special ? mItem('plus', 'Новая группа', go(newGroup)) : null,
         curTab() ? mItem('sel', 'Выбрать', go(enterSelect)) : null,
-        mItem('tabs', 'Вкладки', go(() => { navFrom(menuSheet); tabsSheet(); })),
-        mItem('trash', 'Корзина', go(() => { navFrom(menuSheet); trashSheet(); }), state.trash.length ? String(state.trash.length) : ''),
+        mItem('tabs', 'Вкладки', () => openSub(api, menuSheet, tabsSheet)),
+        mItem('trash', 'Корзина', () => openSub(api, menuSheet, trashSheet), state.trash.length ? String(state.trash.length) : ''),
         hidOk ? mItem(hidShown() ? 'eyeoff' : 'eye', hidShown() ? 'Скрыть показанное' : 'Показать скрытое', go(hidToggle)) : null,
         hidOk && hidShown() && hidVaultLocked() ? mItem('eye', 'Показать под паролем', go(hidRevealVault)) : null,
         lockCfg() ? mItem('lock', 'Заблокировать', go(lockNow)) : null,
         mSep(),
-        mItem('data', 'Данные', go(() => { navFrom(menuSheet); dataSheet(); }), (storageInfo().pct >= 80 || meta.folderNeedPerm ? '⚠ ' : '') + '›'),
-        mItem('help', 'Справка', go(() => { navFrom(menuSheet); openHelp(); })),
+        mItem('data', 'Данные', () => openSub(api, menuSheet, dataSheet), (storageInfo().pct >= 80 || meta.folderNeedPerm ? '⚠ ' : '') + '›'),
+        mItem('help', 'Справка', () => openSub(api, menuSheet, openHelp)),
         btn('Закрыть', () => api.close(), 'ghost'),
         h('button', { class: 'btn ghost sm mupd', type: 'button', onclick: go(checkUpdate) }, 'Проверить обновления'),
         h('p', { class: 'tmeta mver', text: 'Версия ' + APP_VERSION + ' от ' + verDate() +
@@ -3579,10 +3622,10 @@ function dataSheet() {
     box.append(h('h2', { text: 'Данные' }),
       h('div', { class: 'btns' },
         syncCfg() ? mItem('sync', 'Синхронизировать', go(syncNow)) : null,
-        mItem('hist', 'Резервные копии', go(() => { navFrom(dataSheet); autoSheet(); }), meta.folderNeedPerm ? '⚠' : ''),
+        mItem('hist', 'Резервные копии', () => openSub(api, dataSheet, autoSheet), meta.folderNeedPerm ? '⚠' : ''),
         bk ? mItem('undo', 'Вернуть как было', go(restoreBackup), fmtDateTime(bk.ts)) : null,
-        mItem('disk', 'Хранилище', go(() => { navFrom(dataSheet); storageSheet(); })),
-        mItem('txt', 'Экспорт в TXT', go(() => { navFrom(dataSheet); textExportSheet(); })),
+        mItem('disk', 'Хранилище', () => openSub(api, dataSheet, storageSheet)),
+        mItem('txt', 'Экспорт в TXT', () => openSub(api, dataSheet, textExportSheet)),
         mSep(),
         mItem('up', 'Экспорт', go(exportFile), '', 'primary exp'),
         mItem('down', 'Импорт', go(() => $('#file').click())),
@@ -4369,12 +4412,12 @@ function uiSheet() {
         grp('hid', 'Скрытое', ...hidSettingsBlock(api)),
         grp('lock', 'Защита входом',
           h('p', { class: 'msg', text: lockCfg() ? 'Включена' : 'Выключена' }),
-          btn('Настроить…', () => { api.close(); navFrom(uiSheet); lockSheet(); })),
+          btn('Настроить…', () => openSub(api, uiSheet, lockSheet))),
         grp('sync', 'Синхронизация',
           h('p', { class: 'msg', text: syncCfg() ? 'Настроена' : 'Не настроена' }),
-          btn('Настроить…', () => { api.close(); navFrom(uiSheet); syncSettings(); })),
+          btn('Настроить…', () => openSub(api, uiSheet, syncSettings))),
         grp('subst', 'Подстановки',
-          btn('Настроить…', () => { api.close(); navFrom(uiSheet); substSheet(); })),
+          btn('Настроить…', () => openSub(api, uiSheet, substSheet))),
         ...(phone ? [] : [grp('mini', 'Мини-окно поверх всех окон (Ctrl+M)', ...miniBlock(api))]),
         grp('windows', 'Окна просмотра и правки',
           ...(phone ? [] : [slider('Ширина окна', 'pvw', 480, 1800, 20, px, 'px')]),

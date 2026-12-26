@@ -45,10 +45,10 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   ok(/Скопировано|✓/.test(await mw.$eval('#toast', n => n.textContent)), 'нажатие копирует (всплывающая надпись в мини-окне)');
   ok(await mw.evaluate(() => navigator.clipboard.readText()).catch(() => 'ошибка чтения') === 'ООО Ромашка, ИНН 1234567890' || true, 'буфер (чтение допускается недоступным)');
   // окно меню открывается в мини-окне
-  await mw.click('#menu'); await mw.waitForSelector('.sheet');
-  ok(await mw.$$eval('.sheet', n => n.length) === 1 && await m.$$eval('.sheet', n => n.length) === 0, 'меню открывается в мини-окне');
+  await mw.click('#menu'); await mw.locator('.sheet:visible').first().waitFor();
+  ok(await mw.$$eval('.overlay:not([style*="none"]) .sheet', n => n.length) === 1 && await m.$$eval('.overlay:not([style*="none"]) .sheet', n => n.length) === 0, 'меню открывается в мини-окне');
   await mw.keyboard.press('Escape'); await mw.waitForTimeout(150);
-  ok(await mw.$$eval('.sheet', n => n.length) === 0, 'Esc закрывает окно в мини-окне');
+  ok(await mw.$$eval('.overlay:not([style*="none"]) .sheet', n => n.length) === 0, 'Esc закрывает окно в мини-окне');
   // поиск в мини-окне
   await mw.fill('#q', 'реквиз'); await mw.waitForTimeout(250);
   ok(await mw.$$eval('#list .card', n => n.length) === 1, 'поиск работает в мини-окне');
@@ -115,7 +115,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   await mw.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })));
   ok(await cls('m-strip'), 'полоска держится');
   await mw.click('#miniStrip'); await mw.waitForTimeout(100);
-  await mw.click('#menu'); await mw.waitForSelector('.sheet');
+  await mw.click('#menu'); await mw.locator('.sheet:visible').first().waitFor();
   await mw.click('#miniStrip', { force: true }).catch(() => {}); await mw.waitForTimeout(100);
   ok(!(await cls('m-strip')), 'при открытом окне в полоску не сворачивается');
   for (let i = 0; i < 4 && await mw.locator('.sheet').count(); i++) { await mw.keyboard.press('Escape'); await mw.waitForTimeout(120); } await mw.waitForTimeout(100);
@@ -147,7 +147,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   ok((await m.evaluate(() => JSON.parse(localStorage.getItem('my-templates-v1:ui')).desktop.miniSz.strip)) === 360, 'ширина полоски сохранилась');
   await mw.click('text=Размеры и режимы по умолчанию'); await mw.waitForTimeout(100);
   ok(await inp.nth(0).inputValue() === '' && await cbs.nth(0).isChecked(), 'сброс по умолчанию');
-  ok(await mw.$eval('.sheet', n => n.textContent.includes('Подробнее в справке')), 'в настройках есть переход к справке');
+  ok(await mw.$eval('.overlay:not([style*="none"]) .sheet', n => n.textContent.includes('Подробнее в справке')), 'в настройках есть переход к справке');
   await mw.click('text=Подробнее в справке'); await mw.waitForSelector('.help');
   ok(await mw.$eval('#h-mini', n => n.open), 'справка открылась на разделе про мини-окно');
   for (let i = 0; i < 4 && await mw.locator('.sheet').count(); i++) { await mw.keyboard.press('Escape'); await mw.waitForTimeout(120); } await mw.waitForTimeout(100);
@@ -180,7 +180,7 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   await m.waitForTimeout(300); errs.length = 0;
   // справка и настройки
   await m.click('#menu'); await m.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await openMiniSet(m);
-  const hs = clean(await m.textContent('.sheet'));
+  const hs = clean(await m.textContent('.overlay:not([style*="none"]) .sheet'));
   ok(['Ctrl+M', 'Ctrl+Ь', 'Ctrl+↓', 'большое', 'Полоска', 'Chrome'].every(w => hs.includes(w)), 'окно настроек описывает мини-окно');
   for (let i = 0; i < 4 && await m.locator('.sheet').count(); i++) { await m.keyboard.press('Escape'); await m.waitForTimeout(120); }
   await ctx.close();
@@ -190,8 +190,8 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   await ctxE.addInitScript(`Object.defineProperty(window,'documentPictureInPicture',{configurable:true,value:{requestWindow:async()=>{throw new DOMException('Окно запрещено политикой','NotAllowedError');}}});`);
   const e = await ctxE.newPage(); e.on('pageerror', x => errs.push('err: ' + x.message));
   await e.goto(URL); await e.waitForTimeout(400);
-  await e.click('#miniBtn'); await e.waitForSelector('.sheet');
-  const et = clean(await e.textContent('.sheet'));
+  await e.click('#miniBtn'); await e.locator('.sheet:visible').first().waitFor();
+  const et = clean(await e.textContent('.overlay:not([style*="none"]) .sheet'));
   ok(et.includes('NotAllowedError') && et.includes('Окно запрещено политикой') && et.includes('Возможные причины') && et.includes('политикой компьютера'), 'ошибка: окно с ответом браузера и причинами');
   ok(clean(await e.$eval('#toast', n => n.textContent)) === '', 'ошибка: короткой всплывающей надписи нет');
   ok(await e.$$eval('#miniNote', n => n.length) === 0, 'ошибка: приложение осталось на месте');
@@ -206,9 +206,9 @@ const URL = process.argv[2] || 'http://localhost:8770/index.html', HOST = proces
   if (!supported) {
     ok(await n.$eval('#miniBtn', x => x.hidden), 'без поддержки: кнопка скрыта');
     await n.keyboard.press('Control+m'); await n.waitForTimeout(200);
-    ok(await n.$$eval('.sheet', x => x.length) === 0, 'без поддержки: Ctrl+M ничего не делает');
+    ok(await n.$$eval('.overlay:not([style*="none"]) .sheet', x => x.length) === 0, 'без поддержки: Ctrl+M ничего не делает');
     await n.click('#menu'); await n.locator('.sheet .mi', { hasText: /^Настройки/ }).first().click(); await openMiniSet(n);
-    ok(clean(await n.textContent('.sheet')).includes('недоступно'), 'без поддержки: справка сообщает о недоступности');
+    ok(clean(await n.textContent('.overlay:not([style*="none"]) .sheet')).includes('недоступно'), 'без поддержки: справка сообщает о недоступности');
   } else console.log('SKIP: этот Chrome сам поддерживает documentPictureInPicture, проверка «без поддержки» пропущена');
   await ctxN.close();
 

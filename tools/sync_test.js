@@ -26,7 +26,7 @@ async function sync(d) {
   await d.page.click('#syncBtn');
   await d.page.waitForFunction(() => !document.querySelector('#syncProg'), null, { timeout: 15000 });
   await sleep(150);
-  const dlg = await d.page.evaluate(() => { const s = document.querySelector('.sheet'); return s ? s.innerText : null; });
+  const dlg = await d.page.evaluate(() => { const s = [...document.querySelectorAll('.sheet')].pop(); return s ? s.innerText : null; });
   const toast = await d.page.evaluate(() => document.querySelector('#toast').textContent);
   if (dlg) { await d.page.getByText('Понятно', { exact: true }).click(); await sleep(100); }
   return dlg || toast;
@@ -150,9 +150,9 @@ const empty = () => ({ active: null, trash: [], tabs: [] });
     ok(j.app === 'my-templates' && Object.keys(j.items).length === 6 && !!j.items.a1.text, 'index.json содержит записи полностью (' + Object.keys(j.items).length + ')');
     const C = await newDev(br, 'C', empty());
     await C.page.setInputFiles('#file', '/tmp/gm/index.json'); await sleep(400);
-    console.log('dialog:', (await C.page.evaluate(() => document.querySelector('.sheet').innerText)).split('\n').slice(0, 3).join(' | '));
+    console.log('dialog:', (await C.page.evaluate(() => [...document.querySelectorAll('.sheet')].pop().innerText)).split('\n').slice(0, 3).join(' | '));
     await C.page.getByText('Заменить все данные', { exact: true }).click(); await sleep(300);
-    const txt2 = await C.page.evaluate(() => document.querySelector('.sheet') && document.querySelector('.sheet').innerText); console.log('confirm:', (txt2 || '').split('\n')[0]);
+    const txt2 = await C.page.evaluate(() => [...document.querySelectorAll('.sheet')].pop() && [...document.querySelectorAll('.sheet')].pop().innerText); console.log('confirm:', (txt2 || '').split('\n')[0]);
     const btns = await C.page.$$('.sheet button'); for (const b of btns) { const t = await b.innerText(); if (/Заменить|Да|Продолжить/.test(t)) { await b.click(); break; } }
     await sleep(400);
     const c = await getSt(C), a = await getSt(A);
