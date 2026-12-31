@@ -103,6 +103,22 @@ const { chromium } = require('playwright');
     ok(await trap(p) === 0, 'вложенные: ни одного pushState во время обработки «Назад» («‹», Esc, «Закрыть»)');
     ok(p.errs.length === 0, 'вложенные: нет ошибок JS ' + JSON.stringify(p.errs));
   }
+  // ---- перезагрузка (обновление приложения) с открытыми окнами: старые записи снимаются сами ----
+  {
+    const p = await mk();
+    await p.goto(BASE + '_tiles.html'); await p.goto(BASE + '_host_test.html'); await sleep(900);
+    let f = p.frames().find(x => x !== p.mainFrame());
+    const url = () => p.url().split('/').pop();
+    await f.click('#menu'); await sleep(250); await f.locator('.sheet:visible .mi', { hasText: /^Данные/ }).click(); await sleep(400);
+    await f.evaluate(() => location.reload()); await sleep(1500);
+    f = p.frames().find(x => x !== p.mainFrame());
+    ok(await f.locator('.sheet').count() === 0, 'перезагрузка: окон нет');
+    ok(await f.evaluate(() => !(history.state && history.state.tplm)), 'перезагрузка: старые записи окон сняты');
+    await bk(p); await sleep(700);
+    ok(url() === '_tiles.html', 'перезагрузка: первое же «Назад» — к плиткам, без холостых нажатий');
+    ok(await trap(p) === 0, 'перезагрузка: ни одного pushState во время обработки «Назад»');
+    ok(p.errs.length === 0, 'перезагрузка: нет ошибок JS ' + JSON.stringify(p.errs));
+  }
   // ---- несколько окон друг на друге + правка с несохранёнными изменениями ----
   {
     const p = await mk();

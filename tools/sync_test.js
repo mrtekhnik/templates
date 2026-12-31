@@ -180,6 +180,30 @@ const empty = () => ({ active: null, trash: [], tabs: [] });
     const b = await getSt(B); ok(b.tabs[0].items.length === 5, 'добавилась одна копия, остальные не дублируются (' + b.tabs[0].items.length + ')');
   });
 
+  await run('11. скрытое: без пароля приходит на B скрытым, под паролем на GitHub не уходит', async br => {
+    const A = await newDev(br, 'A', baseA()), B = await newDev(br, 'B', empty());
+    console.log('A:', await sync(A)); console.log('B:', await sync(B));
+    const pa = A.page;
+    const hide = async (title, how) => {
+      await pa.locator('button.more[aria-label="Действия: ' + title + '"]').click(); await sleep(250);
+      await pa.locator('.sheet button', { hasText: 'Ещё…' }).last().click(); await sleep(150);
+      await pa.locator('.sheet button', { hasText: 'Скрыть…' }).last().click(); await sleep(250);
+      await pa.locator('.sheet button', { hasText: how }).last().click(); await sleep(400);
+    };
+    await hide('Привет', 'Скрыть без пароля');
+    await hide('Пока', 'Скрыть под пароль');
+    const pws = pa.locator('.sheet input.pwmask'); await pws.nth(0).fill('vaultpw1'); await pws.nth(1).fill('vaultpw1');
+    await pa.locator('.sheet button', { hasText: 'Задать пароль' }).last().click(); await sleep(1500);
+    console.log('A sync:', await sync(A)); console.log('B sync:', await sync(B));
+    const raw = await B.page.evaluate(() => ({ k: localStorage.getItem('my-templates-v1') || '', p: localStorage.getItem('my-templates-v1:hidp') || '', v: localStorage.getItem('my-templates-v1:hidv') }));
+    const bst = JSON.parse(raw.k);
+    ok(!bst.tabs[0].items.some(i => i.id === 'a1') && raw.p.includes('Здравствуйте'), 'B: скрытое без пароля пришло и осталось скрытым (лежит в хранилище скрытого)');
+    ok(!bst.tabs[0].items.some(i => i.id === 'a2'), 'B: скрытого под паролем во вкладке нет');
+    ok(!raw.v && !raw.p.includes('До свидан'), 'B: хранилище под паролем на B не попало');
+    ok(!(await B.page.locator('#list .card', { hasText: 'Привет' }).count()), 'B: в списке скрытое не видно');
+    console.log('B корзина содержит скрытое под паролем:', raw.k.includes('До свидан'));
+  });
+
   // сценарий 10 (кнопка уборки копий) снят вместе с кнопкой в версии 2026-10-30.6
 
   console.log(fails ? '\nПРОВАЛЕНО: ' + fails : '\nВСЕ ПРОВЕРКИ ПРОШЛИ');

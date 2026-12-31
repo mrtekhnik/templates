@@ -581,7 +581,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-26.1';
+const APP_VERSION = '2026-12-31.1';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -1078,7 +1078,7 @@ function histRun() {
   while (!HIST.awaiting && HIST.ops.length) {
     const op = HIST.ops.shift();
     try {
-      if (op === 'push') history.pushState({ tplm: 1 }, '');
+      if (op === 'push' || op.push) history.pushState({ tplm: 1, d: op.push || 1 }, '');
       else {
         HIST.awaiting = true; history.go(-(op.go || 1));
         clearTimeout(HIST.timer); HIST.timer = setTimeout(() => { if (HIST.awaiting) { HIST.awaiting = false; histRun(); } }, 800);
@@ -1086,6 +1086,9 @@ function histRun() {
     } catch (e) { HIST.awaiting = false; }
   }
 }
+// глубина записей окон (своих и запасных) — пишется в запись, чтобы после перезагрузки снять старые
+const histDepth = () => stack.reduce((n, m) => n + (m.hist && !m.popped ? 1 : 0) + (m.guardLive ? 1 : 0), 0);
+const histPush = () => HIST.ops.push({ push: histDepth() });
 const histTouch = () => { if (HIST.popping) return false; try { return !navigator.userActivation || navigator.userActivation.isActive; } catch (e) { return true; } };
 window.addEventListener('popstate', () => {
   if (HIST.awaiting) { HIST.awaiting = false; clearTimeout(HIST.timer); histRun(); return; }
@@ -1111,12 +1114,13 @@ window.addEventListener('popstate', () => {
 ['pointerup', 'keydown'].forEach(ev => window.addEventListener(ev, () => {
   if (HIST.popping) return;
   stack.forEach(m => {
-    if (m.repush) { m.repush = false; m.popped = false; m.hist = true; HIST.ops.push('push'); }
-    if (m.reguard && m.hist && !m.popped) { m.reguard = false; m.guardLive = true; HIST.ops.push('push'); }
+    if (m.repush) { m.repush = false; m.popped = false; m.hist = true; histPush(); }
+    if (m.reguard && m.hist && !m.popped) { m.reguard = false; m.guardLive = true; histPush(); }
   });
   histRun();
 }, true));
-try { if (history.state && history.state.tplm) history.replaceState(null, ''); } catch (e) { /* ignore */ }
+// после перезагрузки (обновление приложения) открытых окон нет, а их записи остались: снять их сразу, без «Назад» вхолостую
+try { const st = history.state; if (st && st.tplm) { HIST.ops.push({ go: Math.max(1, st.d | 0) }); histRun(); } } catch (e) { /* ignore */ }
 // Вложенное окно: openSub(родительское api, функция родителя, функция окна).
 // Родитель прячется со своей записью; вложенное окно получает «‹» в заголовке.
 let NAV = null;
@@ -1153,8 +1157,8 @@ function openModal(build, opts) {
   stack.push(api);
   if (N && N.adopt) api.hist = true;   // родитель вернулся на свою старую запись — новой не ставим
   else if (window.history && history.pushState && histTouch()) {
-    api.hist = true; HIST.ops.push('push');
-    if (opts && opts.guard) { api.guardLive = true; HIST.ops.push('push'); }   // запасная запись: «Назад» сначала спрашивает
+    api.hist = true; histPush();
+    if (opts && opts.guard) { api.guardLive = true; histPush(); }   // запасная запись: «Назад» сначала спрашивает
     histRun();
   }
   updateModalLock();
@@ -3561,6 +3565,8 @@ async function openHelp(id) {
   });
 }
 
+// авторская строка: год выпуска и, начиная с 2027-го, текущий год через тире
+const copyright = () => { const y = new Date().getFullYear(); return '© 2026' + (y > 2026 ? '–' + y : '') + ' Сергей Добычин. Все права защищены.'; };
 // пункт меню: текст по левому краю, справа — счётчик или «›»
 // одноцветные контурные значки пунктов меню (цвет — текущий цвет текста)
 const MICO = {
@@ -3612,7 +3618,7 @@ function menuSheet() {
         h('p', { class: 'tmeta mver', text: 'Версия ' + APP_VERSION + ' от ' + verDate() +
           '\nЭкспорт: ' + (meta.lastExport ? fmtDateTime(meta.lastExport) : 'не было') +
           (sc ? ' · Синхронизация: ' + (st.lastSync ? fmtDateTime(st.lastSync) : 'не было') : '') }),
-        h('p', { class: 'tmeta mcopy', text: '© 2026 Сергей Добычин. Все права защищены.' })));
+        h('p', { class: 'tmeta mcopy', text: copyright() })));
   });
 }
 function dataSheet() {
