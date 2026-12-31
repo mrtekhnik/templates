@@ -186,8 +186,7 @@ const empty = () => ({ active: null, trash: [], tabs: [] });
     const pa = A.page;
     const hide = async (title, how) => {
       await pa.locator('button.more[aria-label="Действия: ' + title + '"]').click(); await sleep(250);
-      await pa.locator('.sheet button', { hasText: 'Ещё…' }).last().click(); await sleep(150);
-      await pa.locator('.sheet button', { hasText: 'Скрыть…' }).last().click(); await sleep(250);
+      await pa.locator('.sheet button', { hasText: /^Скрыть$/ }).last().click(); await sleep(250);
       await pa.locator('.sheet button', { hasText: how }).last().click(); await sleep(400);
     };
     await hide('Привет', 'Скрыть без пароля');

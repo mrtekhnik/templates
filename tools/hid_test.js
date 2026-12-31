@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
   const item = async (t) => { await p.locator('button.more[aria-label="Действия: ' + t + '"]').click(); await sleep(250); };
   const sheetBtn = async (t) => { await p.locator('.sheet').last().locator('button', { hasText: t }).first().click(); await sleep(300); };
   // 1. без пароля
-  await item('Тайный'); await sheetBtn('Ещё…'); await sheetBtn('Скрыть…'); await sheetBtn('Скрыть без пароля'); await sleep(300);
+  await item('Тайный'); await sheetBtn(/^Скрыть$/); await sheetBtn('Скрыть без пароля'); await sleep(300);
   ok(!(await has('Тайный')), 'без пароля: запись пропала из списка');
   ok(!(await raw()).includes('СЕКРЕТ-ПЛЭЙН'), 'без пароля: текста нет в основном хранилище');
   ok((await hp()).includes('СЕКРЕТ-ПЛЭЙН'), 'без пароля: текст лежит в хранилище скрытого');
@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
   ok(!(await has('Тайный')) && !(await p.locator('#hidBar').isVisible()), 'скрыть снова: пропала, плашки нет');
   // поиск не находит
   // 2. под пароль
-  await item('Парольный'); await sheetBtn('Ещё…'); await sheetBtn('Скрыть…'); await sheetBtn('Скрыть под пароль'); await sleep(300);
+  await item('Парольный'); await sheetBtn(/^Скрыть$/); await sheetBtn('Скрыть под пароль'); await sleep(300);
   const pws = p.locator('.sheet input.pwmask');
   await pws.nth(0).fill('vaultpw1'); await pws.nth(1).fill('vaultpw1'); await p.locator('.sheet').last().locator('button', { hasText: 'Задать пароль' }).click(); await sleep(1500);
   ok(!(await has('Парольный')), 'под пароль: запись пропала');
@@ -54,12 +54,12 @@ const { chromium } = require('playwright');
   ok(!(await has('Тайный')) && !(await has('Парольный')) && await has('Обычный'), 'после перезагрузки скрытое скрыто');
   // группа
   await p.locator('button.gbtn[aria-label^="Действия с группой"]').first().click(); await sleep(250);
-  await sheetBtn('Ещё…'); await sheetBtn('Скрыть…'); await sheetBtn('Скрыть без пароля'); await sleep(300);
+  await sheetBtn(/^Скрыть$/); await sheetBtn('Скрыть без пароля'); await sleep(300);
   ok(!(await has('Привет')), 'скрытая группа унесла записи');
   // вкладка
   await p.click('#menu'); await p.locator('.sheet .mi', { hasText: /^Вкладки/ }).first().click(); await sleep(300);
   await p.locator('.sheet button', { hasText: '⋯' }).nth(1).click(); await sleep(250);
-  await sheetBtn('Скрыть…'); await sheetBtn('Скрыть без пароля'); await sleep(300);
+  await sheetBtn(/^Скрыть$/); await sheetBtn('Скрыть без пароля'); await sleep(300);
   ok(!(await p.locator('#tabs').innerText()).includes('Дом'), 'скрытая вкладка пропала из полосы');
   // последняя вкладка
   const tabsTxt = await p.locator('#tabs').innerText(); ok(tabsTxt.includes('Работа'), 'видимая вкладка осталась');
@@ -89,12 +89,12 @@ const { chromium } = require('playwright');
   await p.click('#hidConceal'); await sleep(1200);
   // отключение уровней
   await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('my-templates-v1:meta') || '{}'); m.hidNoPlain = true; localStorage.setItem('my-templates-v1:meta', JSON.stringify(m)); });
-  await item('Обычный'); await sheetBtn('Ещё…'); await sheetBtn('Скрыть…');
+  await item('Обычный'); await sheetBtn(/^Скрыть$/);
   ok((await p.locator('.sheet').last().locator('button', { hasText: 'без пароля' }).count()) === 0 && (await p.locator('.sheet').last().locator('button', { hasText: 'под пароль' }).count()) === 1, 'отключён «без пароля»: остался только «под пароль»');
   await p.keyboard.press('Escape');
   await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('my-templates-v1:meta')); m.hidNoVault = true; localStorage.setItem('my-templates-v1:meta', JSON.stringify(m)); });
-  await item('Обычный'); await sheetBtn('Ещё…');
-  ok((await p.locator('.sheet').last().locator('button', { hasText: 'Скрыть…' }).count()) === 0, 'оба отключены: «Скрыть…» в меню нет');
+  await item('Обычный'); 
+  ok((await p.locator('.sheet').last().locator('button', { hasText: /^Скрыть$/ }).count()) === 0, 'оба отключены: «Скрыть…» в меню нет');
   await p.keyboard.press('Escape'); await p.click('#menu');
   ok((await p.locator('.sheet').last().locator('button', { hasText: 'Показать скрытое' }).count()) === 0, 'оба отключены: «Показать скрытые» в меню нет');
   await p.keyboard.press('Escape');
@@ -121,10 +121,10 @@ const { chromium } = require('playwright');
   const p2 = await (await b.newContext({ viewport: { width: 420, height: 900 } })).newPage();
   await p2.addInitScript(() => { try { if (!localStorage.getItem('my-templates-v1')) localStorage.setItem('my-templates-v1', JSON.stringify({ active: 't1', trash: [], tabs: [{ id: 't1', name: 'Р', groups: [], items: [{ id: 'x1', title: 'Один', text: 'а', group: null }, { id: 'x2', title: 'Два', text: 'б', group: null }] }] })); } catch (e) {} });
   await p2.goto('http://localhost:8770/index.html'); await p2.waitForTimeout(500);
-  await p2.locator('button.more[aria-label="Действия: Один"]').click(); await p2.locator('.sheet button', { hasText: 'Ещё…' }).click(); await p2.locator('.sheet button', { hasText: 'Скрыть…' }).click(); await p2.locator('.sheet button', { hasText: 'Скрыть без пароля' }).click(); await p2.waitForTimeout(400);
+  await p2.locator('button.more[aria-label="Действия: Один"]').click(); await p2.locator('.sheet button', { hasText: /^Скрыть$/ }).click(); await p2.locator('.sheet button', { hasText: 'Скрыть без пароля' }).click(); await p2.waitForTimeout(400);
   await p2.click('#menu'); await p2.locator('.sheet .mi', { hasText: /^Показать скрытое/ }).first().click(); await p2.waitForTimeout(400);
   ok(await p2.locator('#hidBar').isVisible(), 'чистая страница: плашка видна, пока скрытое есть');
-  await p2.locator('button.more[aria-label="Действия: Один"]').click(); await p2.locator('.sheet button', { hasText: 'Ещё…' }).click(); await p2.locator('.sheet button', { hasText: 'Убрать скрытие' }).click(); await p2.waitForTimeout(600);
+  await p2.locator('button.more[aria-label="Действия: Один"]').click(); await p2.locator('.sheet button', { hasText: 'Убрать скрытие' }).click(); await p2.waitForTimeout(600);
   ok(!(await p2.locator('#hidBar').isVisible()), 'скрытого не осталось: плашка исчезла');
   ok((await p2.locator('#list .card', { hasText: 'Один' }).count()) === 1, 'запись осталась в списке');
   // сброс экрана блокировки не ломает; ничего не упало

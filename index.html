@@ -581,7 +581,7 @@ body.m-strip .iconbtn{width:32px;height:32px;border-radius:9px;font-size:16px}
 
 /* ---------- утилиты ---------- */
 const KEY = 'my-templates-v1';
-const APP_VERSION = '2026-12-31.1';
+const APP_VERSION = '2026-12-31.2';
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 // DOC/WIN — документ и окно, где сейчас показано приложение (основное окно или мини-окно поверх всех окон)
 let DOC = document, WIN = window;
@@ -1817,14 +1817,14 @@ function renderList() {
   updateTopBtn();
   updateSelBar();
 }
-// Вкладка «★»: избранное (отмеченные «Добавить во вкладку ★») и недавние: созданные и изменённые (по всем вкладкам)
+// Вкладка «★»: избранное (отмеченные «В избранное ★») и недавние: созданные и изменённые (по всем вкладкам)
 // Режим сортировки во вкладке ★: порядок избранного меняется перетаскиванием
 function renderSpecialSort(box) {
   const live = [];
   state.tabs.forEach(tab => { if (!tab.archived) tab.items.forEach(it => { if (!it.archived && it.pin) live.push({ tab, it }); }); });
   live.sort((a, b) => a.it.pin - b.it.pin);
   box.append(h('div', { class: 'sechead' }, h('span', { text: '★ Избранное' }), h('small', { text: 'порядок можно менять' })));
-  if (!live.length) { box.append(h('p', { class: 'gempty', text: 'Пока пусто. Добавьте шаблоны через «⋯» → «Добавить во вкладку ★».' })); return; }
+  if (!live.length) { box.append(h('p', { class: 'gempty', text: 'Пока пусто. Добавьте шаблоны через «⋯» → «В избранное ★».' })); return; }
   live.forEach(({ tab, it }) => {
     const hasTitle = !!it.title.trim();
     const handle = h('button', { class: 'handle', type: 'button', 'aria-label': 'Перетащить: ' + label(it) }, '⠿');
@@ -1867,7 +1867,7 @@ function renderSpecial(box) {
   const created = live.filter(x => x.it.cr && match(x.it)).sort((a, b) => b.it.cr - a.it.cr).slice(0, RECENT_N);
   const edited = live.filter(x => x.it.mod && x.it.mod > (x.it.cr || 0) + 1000 && match(x.it)).sort((a, b) => b.it.mod - a.it.mod).slice(0, RECENT_N);
   section('★ Избранное', pinned.length ? String(pinned.length) : '', pinned,
-    q ? 'Ничего не найдено' : 'Пока пусто. Откройте «⋯» у шаблона → «Добавить во вкладку ★».');
+    q ? 'Ничего не найдено' : 'Пока пусто. Откройте «⋯» у шаблона → «В избранное ★».');
   // недавние — выпадающие списки; открыт/закрыт запоминается (как у папок); при поиске раскрываются сами
   const ro = state.recentOpen || (state.recentOpen = { created: false, edited: false, freq: true });
   const fold = (key, title, list, emptyText, crumbFn) => {
@@ -2575,60 +2575,53 @@ function itemToTab(itemId) {
 
 function itemSheet(id) {
   openModal((box, api) => {
-    let more = false;
     const draw = () => {
       const loc = locate(id);
       if (!loc) { api.close(); return; }
       const { tab, it } = loc;
       const g = tab.groups.find(x => x.id === it.group);
       const archived = !!it.archived;
-      const favBtn = btn(it.fav ? 'Убрать ★' : '★ В избранное', () => { it.fav = !it.fav; it.inline = false; save(); renderList(); draw(); });
+      const go = f => () => { api.close(); f(); };
+      const fav = mItem('pin', it.fav ? 'Открепить' : 'Закрепить сверху', () => { it.fav = !it.fav; it.inline = false; save(); renderList(); draw(); });
+      const pin = archived ? null : mItem('star', it.pin ? 'Убрать из избранного' : 'В избранное ★', () => {
+        it.pin = it.pin ? 0 : Date.now();
+        save(); renderList(); draw();
+        toast(it.pin ? 'Добавлено во вкладку ★' : 'Убрано из вкладки ★');
+      });
       let archPart;
-      if (!archived) {
-        archPart = h('div', { class: 'pair' }, favBtn, btn('В архив', () => {
-          const snap = snapshot();
-          it.archived = true; it.inline = false;
-          save(); renderList(); api.close(); toastUndo('Перенесено в архив', snap);
-        }));
-      } else if (g && g.archived) {
-        archPart = [
-          btn('Вернуть только этот шаблон', () => { restoreOneFromGroup(tab, g, it); api.close(); }, 'primary'),
-          btn('Вернуть всю группу «' + g.name + '»', () => { restoreGroup(tab, g); api.close(); }),
-          favBtn
-        ];
-      } else {
-        archPart = h('div', { class: 'pair' }, favBtn, btn('Вернуть из архива', () => {
-          it.archived = false; it.inline = false; reveal(tab, it.group);
-          save(); renderList(); api.close(); toast('Возвращено из архива');
-        }, 'primary'));
-      }
+      if (!archived) archPart = mItem('arch', 'В архив', () => {
+        const snap = snapshot();
+        it.archived = true; it.inline = false;
+        save(); renderList(); api.close(); toastUndo('Перенесено в архив', snap);
+      });
+      else if (g && g.archived) archPart = [
+        mItem('unarch', 'Вернуть только этот', () => { restoreOneFromGroup(tab, g, it); api.close(); }, '', 'primary'),
+        mItem('unarch', 'Вернуть всю группу', () => { restoreGroup(tab, g); api.close(); }, g.name)];
+      else archPart = mItem('unarch', 'Вернуть из архива', () => {
+        it.archived = false; it.inline = false; reveal(tab, it.group);
+        save(); renderList(); api.close(); toast('Возвращено из архива');
+      }, '', 'primary');
       box.replaceChildren(
         h('h2', { text: (archived ? '🗄 ' : '') + label(it) }),
         h('div', { class: 'btns' },
-          h('div', { class: 'pair' },
-            btn('Показать полностью', () => { api.close(); previewSheet(id); }),
-            btn('Редактировать', () => { api.close(); editItem(id); })),
-          archPart,
-          archived ? null : btn(it.pin ? 'Убрать из вкладки ★' : 'Добавить во вкладку ★', () => {
-            it.pin = it.pin ? 0 : Date.now();
-            save(); renderList(); draw();
-            toast(it.pin ? 'Добавлено во вкладку ★' : 'Убрано из вкладки ★');
-          }),
-          btn(more ? 'Меньше ▴' : 'Ещё… ▾', () => { more = !more; draw(); }, 'ghost'),
-          more ? [
-            btn('Группа: ' + (g ? groupPath(tab, g) : 'без группы') + ' ›', () => { api.close(); groupPicker(id); }),
-            state.tabs.length > 1 ? btn('В другую вкладку…', () => { api.close(); itemToTab(id); }) : null,
-            btn('Дублировать', () => { api.close(); dupItem(id); }),
-            it.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('item', id); }) : hidCanHide() ? btn('Скрыть…', () => { api.close(); hideSheet('item', id); }) : null,
-            it.title.trim() && it.text ? btn('Очистить запись (название останется)', () => {
-              const snap = snapshot();
-              it.text = ''; it.mod = Date.now();
-              save(); renderList(); api.close(); toastUndo('Текст очищен, название осталось', snap);
-            }) : null
-          ] : null,
-          h('div', { class: 'pair' },
-            btn('Удалить', () => { api.close(); delItem(id); }, 'danger'),
-            btn('Закрыть', () => api.close(), 'ghost')))
+          mItem('view', 'Показать полностью', go(() => previewSheet(id))),
+          mItem('edit', 'Редактировать', go(() => editItem(id))),
+          mSep(),
+          archived ? archPart : null,
+          fav, pin,
+          mItem('tabs', 'Группа', go(() => groupPicker(id)), (g ? groupPath(tab, g) : 'без группы') + ' ›'),
+          state.tabs.length > 1 ? mItem('move', 'В другую вкладку', go(() => itemToTab(id))) : null,
+          mItem('copy', 'Дублировать', go(() => dupItem(id))),
+          it.hid ? mItem('eye', 'Убрать скрытие', go(() => hidUnflag('item', id))) : hidCanHide() ? mItem('eyeoff', 'Скрыть', go(() => hideSheet('item', id))) : null,
+          it.title.trim() && it.text ? mItem('clear', 'Очистить текст', () => {
+            const snap = snapshot();
+            it.text = ''; it.mod = Date.now();
+            save(); renderList(); api.close(); toastUndo('Текст очищен, название осталось', snap);
+          }) : null,
+          archived ? null : archPart,
+          mSep(),
+          mItem('trash', 'Удалить', go(() => delItem(id)), '', 'danger'),
+          btn('Закрыть', () => api.close(), 'ghost'))
       );
     };
     draw();
@@ -2844,44 +2837,36 @@ function transferGroup(gid, mode) {
 }
 function groupSheet(gid) {
   openModal((box, api) => {
-    let more = false;
     const draw = () => {
       const tab = curTab(); const g = tab ? gById(tab, gid) : null;
       if (!g) { api.close(); return; }
       const arch = !!g.archived;
       const canSub = depthOf(tab, g) + 1 < MAX_DEPTH;
-      const rename = btn('Переименовать', async () => {
+      const go = f => () => { api.close(); f(); };
+      const rename = mItem('edit', 'Переименовать', async () => {
         const name = await promptName('Название группы', g.name, 'Название группы');
         if (name) { g.name = name; save(); renderList(); draw(); }
       });
+      const del = mItem('trash', 'Удалить группу', go(() => delGroup(gid)), '', 'danger');
+      const close = btn('Закрыть', () => api.close(), 'ghost');
       box.replaceChildren(
         h('h2', { text: (arch ? '🗄 ' : '') + groupPath(tab, g) }),
         h('div', { class: 'btns' },
           arch
-            ? [
-                btn('Вернуть из архива', () => { restoreGroup(tab, g); api.close(); }, 'primary'),
-                rename,
-                h('div', { class: 'pair' },
-                  btn('Удалить группу', () => { api.close(); delGroup(gid); }, 'danger'),
-                  btn('Закрыть', () => api.close(), 'ghost'))
-              ]
+            ? [mItem('unarch', 'Вернуть из архива', () => { restoreGroup(tab, g); api.close(); }, '', 'primary'), rename, mSep(), del, close]
             : [
-                btn('+ Добавить шаблон в группу', () => { api.close(); addItem(gid); }, 'primary'),
-                h('div', { class: 'pair' },
-                  rename,
-                  btn('+ Подгруппа', async () => { api.close(); await newGroup(tab, gid); }, '', !canSub)),
-                h('div', { class: 'pair' },
-                  btn('В архив', () => { archiveGroup(tab, g); api.close(); }),
-                  btn('Удалить группу', () => { api.close(); delGroup(gid); }, 'danger')),
-                btn(more ? 'Меньше ▴' : 'Ещё… ▾', () => { more = !more; draw(); }, 'ghost'),
-                ...(more ? [
-                  btn('Дублировать группу', () => { api.close(); dupGroup(gid); }),
-                  btn('Переместить в группу…', () => { api.close(); groupParentPicker(gid); }),
-                  btn('Перенести в другую вкладку…', () => { api.close(); transferGroup(gid, 'move'); }),
-                  btn('Копировать в другую вкладку…', () => { api.close(); transferGroup(gid, 'copy'); }),
-                  g.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('group', gid); }) : hidCanHide() ? btn('Скрыть…', () => { api.close(); hideSheet('group', gid); }) : null
-                ] : []),
-                btn('Закрыть', () => api.close(), 'ghost')
+                mItem('plus', 'Добавить шаблон', go(() => addItem(gid))),
+                mItem('fplus', 'Подгруппа', async () => { api.close(); await newGroup(tab, gid); }, '', '', !canSub),
+                rename,
+                mSep(),
+                mItem('tabs', 'Переместить в группу', go(() => groupParentPicker(gid))),
+                mItem('move', 'В другую вкладку', go(() => transferGroup(gid, 'move'))),
+                mItem('copy', 'Копировать во вкладку', go(() => transferGroup(gid, 'copy'))),
+                mItem('copy', 'Дублировать', go(() => dupGroup(gid))),
+                g.hid ? mItem('eye', 'Убрать скрытие', go(() => hidUnflag('group', gid))) : hidCanHide() ? mItem('eyeoff', 'Скрыть', go(() => hideSheet('group', gid))) : null,
+                mItem('arch', 'В архив', () => { archiveGroup(tab, g); api.close(); }),
+                mSep(),
+                del, close
               ]));
     };
     draw();
@@ -3070,12 +3055,12 @@ function bulkMoreSheet() {
     box.append(h('h2', { text: 'Ещё для выбранного' }),
       h('div', { class: 'btns' },
         btn('Склеить тексты и скопировать…', () => { api.close(); joinSheet(); }, 'primary'),
-        e.items.length ? btn(allFav ? 'Убрать из избранного' : '★ В избранное', () => {
+        e.items.length ? btn(allFav ? 'Открепить' : 'Закрепить сверху', () => {
           api.close(); const snap = snapshot();
           e.items.forEach(({ it }) => { it.fav = !allFav; it.inline = false; });
           selMode = false; sel.clear(); save(); renderList(); toastUndo(allFav ? 'Убрано из избранного' : 'Добавлено в избранное', snap);
         }) : null,
-        e.items.length ? btn(allPin ? 'Убрать из вкладки ★' : 'Добавить во вкладку ★', () => {
+        e.items.length ? btn(allPin ? 'Убрать из избранного' : 'В избранное ★', () => {
           api.close(); const snap = snapshot();
           e.items.forEach(({ it }) => { it.pin = allPin ? 0 : (it.pin || Date.now()); });
           selMode = false; sel.clear(); save(); renderList(); toastUndo(allPin ? 'Убрано из вкладки ★' : 'Добавлено во вкладку ★', snap);
@@ -3164,9 +3149,9 @@ function tabMenu(id, after) {
     const canArchive = state.tabs.some(x => x !== t && !x.archived);
     box.append(h('h2', { text: t.name }),
       h('div', { class: 'btns' },
-        btn('Переименовать', () => { api.close(); renameTab(id, after); }),
-        btn(canArchive ? 'В архив' : 'В архив (это единственная вкладка)', () => { api.close(); archiveTab(id); after(); }, '', !canArchive),
-        t.hid ? btn('Убрать скрытие', () => { api.close(); hidUnflag('tab', id); after(); }) : hidCanHide() ? btn('Скрыть…', () => { api.close(); hideSheet('tab', id); }) : null,
+        mItem('edit', 'Переименовать', () => { api.close(); renameTab(id, after); }),
+        t.hid ? mItem('eye', 'Убрать скрытие', () => { api.close(); hidUnflag('tab', id); after(); }) : hidCanHide() ? mItem('eyeoff', 'Скрыть', () => { api.close(); hideSheet('tab', id); }) : null,
+        mItem('arch', 'В архив', () => { api.close(); archiveTab(id); after(); }, canArchive ? '' : 'единственная вкладка', '', !canArchive),
         btn('Закрыть', () => api.close(), 'ghost')));
   });
 }
@@ -3586,10 +3571,20 @@ const MICO = {
   disk: '<path d="M22 12H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/><path d="M6 16h.01M10 16h.01"/>',
   txt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
   up: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
-  down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'
+  down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  pin: '<path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  move: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  clear: '<path d="m7 21-4-4L14 6l4 4-7 7"/><path d="M11 21h10M14 6l3-3 4 4-3 3"/>',
+  arch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+  unarch: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M12 18v-6M9.5 14.5 12 12l2.5 2.5"/>',
+  fplus: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>',
+  view: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>'
 };
 const mIcon = k => { const i = h('i', { class: 'mic', 'aria-hidden': 'true' }); i.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (MICO[k] || '') + '</svg>'; return i; };
-const mItem = (ico, label, fn, right, kind) => h('button', { class: 'btn mi' + (kind ? ' ' + kind : ''), type: 'button', onclick: fn },
+const mItem = (ico, label, fn, right, kind, dis) => h('button', { class: 'btn mi' + (kind ? ' ' + kind : ''), type: 'button', onclick: fn, disabled: !!dis },
   mIcon(ico), h('span', { text: label }), right ? h('span', { class: 'mir', text: right }) : null);
 const mSep = () => h('div', { class: 'msep' });
 const verDate = () => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(APP_VERSION); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
